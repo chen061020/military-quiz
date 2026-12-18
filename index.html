@@ -558,36 +558,69 @@ function mergePayload(local,remote){
   let wrongIdx=(remote.wrongIdxTs||0)>(local.wrongIdxTs||0)?(remote.wrongIdx||0):(local.wrongIdx||0);
   if(wrongIdx>=wrongOrder.length)wrongIdx=Math.max(0,wrongOrder.length-1);
 
+  const lFull=!!local.fullBank,rFull=!!remote.fullBank;
+  const lFullTs=local.fullBankTs||0,rFullTs=remote.fullBankTs||0;
+  const fullBankTs=Math.max(lFullTs,rFullTs);
+  const fullBank=rFullTs>lFullTs?rFull:lFull;
+
   const lSess=local.testSessionId||0,rSess=remote.testSessionId||0;
   const rHasList=Array.isArray(remote.testList)&&remote.testList.length>0;
   const lHasList=Array.isArray(local.testList)&&local.testList.length>0;
-  let testSessionId,testList,testAns,testAnsClearedAt,testIdx,testIdxTs;
+  let testSessionId,testList,testAns,testAnsClearedAt,sessWinner;
   if(rHasList&&(rSess>lSess||(lSess<=1&&rSess>=1&&!Object.keys(local.testAns||{}).length))){
+    sessWinner="remote";
     testSessionId=rSess;
     testList=remote.testList.filter(id=>!!QMAP[id]);
     testAnsClearedAt=remote.testAnsClearedAt||0;
     testAns=mergeAnswerMap({},remote.testAns,testAnsClearedAt);
-    testIdx=Math.min(remote.testIdx||0,Math.max(0,testList.length-1));
-    testIdxTs=remote.testIdxTs||0;
   }else if(lHasList&&lSess===rSess&&rHasList){
+    sessWinner="same";
     testSessionId=lSess;
     testList=local.testList.filter(id=>!!QMAP[id]);
     testAnsClearedAt=Math.max(local.testAnsClearedAt||0,remote.testAnsClearedAt||0);
     testAns=mergeAnswerMap(local.testAns,remote.testAns,testAnsClearedAt);
-    testIdxTs=Math.max(local.testIdxTs||0,remote.testIdxTs||0);
-    testIdx=(remote.testIdxTs||0)>(local.testIdxTs||0)?(remote.testIdx||0):(local.testIdx||0);
-    testIdx=Math.min(testIdx,Math.max(0,testList.length-1));
   }else{
+    sessWinner="local";
     testSessionId=lSess;
     testList=(local.testList||[]).filter(id=>!!QMAP[id]);
     testAnsClearedAt=local.testAnsClearedAt||0;
     testAns=mergeAnswerMap(local.testAns,{},testAnsClearedAt);
-    testIdx=Math.min(local.testIdx||0,Math.max(0,testList.length-1));
-    testIdxTs=local.testIdxTs||0;
   }
 
-  const fullBankTs=Math.max(local.fullBankTs||0,remote.fullBankTs||0);
-  const fullBank=(remote.fullBankTs||0)>(local.fullBankTs||0)?!!remote.fullBank:!!local.fullBank;
+  const lIdx=local.testIdx||0,rIdx=remote.testIdx||0;
+  const lIdxTs=local.testIdxTs||0,rIdxTs=remote.testIdxTs||0;
+  let testIdx=0,testIdxTs=0;
+  if(fullBank){
+    if(lFull&&rFull){
+      testIdx=rIdxTs>lIdxTs?rIdx:lIdx;
+      testIdxTs=Math.max(lIdxTs,rIdxTs);
+    }else if(rFull){
+      testIdx=rIdx;
+      testIdxTs=rIdxTs;
+    }else{
+      testIdx=lIdx;
+      testIdxTs=lIdxTs;
+    }
+  }else if(sessWinner==="remote"){
+    testIdx=!rFull?rIdx:0;
+    testIdxTs=!rFull?rIdxTs:fullBankTs;
+  }else if(sessWinner==="same"){
+    if(!lFull&&!rFull){
+      testIdx=rIdxTs>lIdxTs?rIdx:lIdx;
+      testIdxTs=Math.max(lIdxTs,rIdxTs);
+    }else if(!rFull){
+      testIdx=rIdx;
+      testIdxTs=rIdxTs;
+    }else{
+      testIdx=lIdx;
+      testIdxTs=lIdxTs;
+    }
+  }else{
+    testIdx=!lFull?lIdx:0;
+    testIdxTs=!lFull?lIdxTs:fullBankTs;
+  }
+  const maxTestIdx=Math.max(0,(fullBank?ALL_IDS.length:testList.length)-1);
+  testIdx=Math.min(Math.max(0,testIdx),maxTestIdx);
 
   return {
     schema:1,
@@ -973,7 +1006,7 @@ async function syncCycle({pushIfDirty=true,forceFullGet=false,forcePush=false}={
       const mergedCanon=canonicalPayload(finalPayload);
       if(mergedCanon!==localCanon){
         applyMergedPayload(finalPayload);
-        if(S.testSessionId<=1&&!Object.keys(S.testAns).length&&!(pulled.remote.testList&&pulled.remote.testList.length)&&Object.keys(S.history).length>0){
+        if(!S.fullBank&&S.testSessionId<=1&&!Object.keys(S.testAns).length&&!(pulled.remote.testList&&pulled.remote.testList.length)&&Object.keys(S.history).length>0){
           drawTest50(false);
           finalPayload=exportSyncPayload();
         }else{
@@ -1311,6 +1344,10 @@ function toggleFullBank(){
   S.fullBankTs=ts;
   S.testIdx=0;
   S.testIdxTs=ts;
+  if(!S.fullBank&&(!S.testList||!S.testList.length)){
+    drawTest50(true);
+    return;
+  }
   save();render();
   markDirty(PUSH_DEBOUNCE_MS);
 }
@@ -1522,7 +1559,7 @@ if(typeof setInterval==="function"){
 loadSyncCfg();
 loadSyncMeta();
 const justPaired=checkHashPairing();
-if(!S.testList||!S.testList.length)drawTest50(false);
+if((!S.testList||!S.testList.length)&&!S.fullBank)drawTest50(false);
 else{save();render();}
 if(isSyncConfigured())syncCycle({pushIfDirty:true,forceFullGet:justPaired});
 </script>
