@@ -66,6 +66,7 @@ button:disabled{opacity:.4;cursor:not-allowed}
 .mclose{border:none;background:transparent;font-size:20px;line-height:1;padding:4px 8px;color:#6b7280}
 .mstat{font-size:12px;padding:8px 10px;border-radius:8px;background:#f3f4f6;color:#374151;margin-bottom:12px;word-break:break-word}
 .mstat.ok{background:#f0fdf4;color:#166534}
+.mstat.warn{background:#fefce8;color:#854d0e}
 .mstat.err{background:#fef2f2;color:#991b1b}
 .field{margin-bottom:10px}
 .field label{display:block;font-size:12px;color:#4b5563;margin-bottom:4px;font-weight:600}
@@ -127,7 +128,7 @@ button:disabled{opacity:.4;cursor:not-allowed}
     <div class="field">
       <label for="syncToken">GitHub Token（仅需勾选 gist 权限）</label>
       <input id="syncToken" type="password" placeholder="ghp_... 或 github_pat_..." autocomplete="off">
-      <div class="mhint">凭据仅存在你自己的浏览器本地，不会上传到公开仓库。</div>
+      <div class="mhint">凭据仅存在你自己的浏览器本地，不会上传到公开仓库。进度约每分钟自动批量同步一次（避免触发 GitHub 100 次/小时写入限额）；切换设备前可点“立即同步”。</div>
     </div>
     <div class="macts">
       <button class="on" onclick="saveSyncCfg()">保存并同步</button>
@@ -164,7 +165,13 @@ const ONLINE_URL="https://chen061020.github.io/military-quiz/";
 const SYNC_TAG="chaoxing_day1_149_v2";
 const KEY="mil_full_quiz_v2";
 const SYNC_CFG_KEY="mil_sync_cfg_v1";
+const SYNC_META_KEY="mil_sync_meta_v1";
 const GIST_FILE="progress.json";
+const PUSH_MIN_INTERVAL_MS=60000;
+const PUSH_DEBOUNCE_MS=15000;
+const PUSH_MAX_WAIT_MS=90000;
+const LEAVE_PUSH_MIN_INTERVAL_MS=45000;
+const PULL_INTERVAL_MS=30000;
 
 let lastClock=0;
 function nowTs(){
@@ -638,9 +645,89 @@ let lastEtag="";
 let localRev=0;
 let syncedRev=0;
 let syncDirty=false;
+let passiveDirty=false;
 let syncBusy=false;
 let pushTimer=null;
+let nextPushAt=0;
+let firstDirtyAt=0;
+let lastPushAt=0;
+let lastLeavePushAt=0;
+let pushBlockedUntil=0;
+let pushRateInfo=null;
 let lastPullAt=0;
+
+function loadSyncMeta(){
+  try{
+    const raw=JSON.parse(localStorage.getItem(SYNC_META_KEY)||"null");
+    if(!raw||typeof raw!=="object")return;
+    const now=Date.now();
+    if(Number.isFinite(raw.lastPushAt)&&raw.lastPushAt>0&&raw.lastPushAt<=now)lastPushAt=raw.lastPushAt;
+    if(Number.isFinite(raw.pushBlockedUntil)&&raw.pushBlockedUntil>now&&raw.pushBlockedUntil<now+86400000)pushBlockedUntil=raw.pushBlockedUntil;
+    if(raw.pushRateInfo&&Number.isFinite(raw.pushRateInfo.remaining)&&Number.isFinite(raw.pushRateInfo.limit)){
+      pushRateInfo={remaining:raw.pushRateInfo.remaining,limit:raw.pushRateInfo.limit,resetAt:Number(raw.pushRateInfo.resetAt)||0};
+    }
+  }catch{}
+}
+function persistSyncMeta(){
+  try{
+    localStorage.setItem(SYNC_META_KEY,JSON.stringify({lastPushAt,pushBlockedUntil,pushRateInfo}));
+  }catch{}
+}
+function clearPushTimer(){
+  if(pushTimer){clearTimeout(pushTimer);pushTimer=null;}
+  nextPushAt=0;
+}
+function isPushRateLimited(now=Date.now()){
+  return pushBlockedUntil>now;
+}
+function parseRateLimitReset(res,now=Date.now()){
+  const ra=res.headers.get("Retry-After");
+  if(ra){
+    const sec=Number(ra);
+    if(Number.isFinite(sec)&&sec>=0)return now+Math.ceil(sec*1000)+2000;
+    const dt=Date.parse(ra);
+    if(Number.isFinite(dt)&&dt>now)return dt+2000;
+  }
+  const rst=res.headers.get("X-RateLimit-Reset");
+  if(rst){
+    const sec=Number(rst);
+    if(Number.isFinite(sec)&&sec>0)return sec*1000+2000;
+  }
+  return now+60000;
+}
+function updatePushRateFromHeaders(res){
+  const remRaw=res.headers.get("X-RateLimit-Remaining");
+  const limRaw=res.headers.get("X-RateLimit-Limit");
+  const rstRaw=res.headers.get("X-RateLimit-Reset");
+  const rem=remRaw===null?NaN:Number(remRaw);
+  const lim=limRaw===null?NaN:Number(limRaw);
+  const resetAt=rstRaw&&Number.isFinite(Number(rstRaw))?Number(rstRaw)*1000:0;
+  if(Number.isFinite(rem)&&Number.isFinite(lim)){
+    pushRateInfo={remaining:rem,limit:lim,resetAt};
+  }
+  if(Number.isFinite(rem)&&rem<=0){
+    pushBlockedUntil=Math.max(pushBlockedUntil,parseRateLimitReset(res));
+  }else if(res.ok){
+    pushBlockedUntil=0;
+  }
+  persistSyncMeta();
+}
+function schedulePush(debounceMs=PUSH_DEBOUNCE_MS){
+  if(!isSyncConfigured()||!syncDirty||syncBusy)return;
+  const now=Date.now();
+  if(!firstDirtyAt)firstDirtyAt=now;
+  const debounced=Math.min(now+Math.max(0,debounceMs),firstDirtyAt+PUSH_MAX_WAIT_MS);
+  const throttled=lastPushAt?lastPushAt+PUSH_MIN_INTERVAL_MS:now;
+  const dueAt=Math.max(debounced,throttled,pushBlockedUntil,now+100);
+  if(pushTimer&&nextPushAt&&Math.abs(nextPushAt-dueAt)<500)return;
+  clearPushTimer();
+  nextPushAt=dueAt;
+  pushTimer=setTimeout(()=>{
+    pushTimer=null;
+    nextPushAt=0;
+    syncCycle({pushIfDirty:true});
+  },Math.max(100,dueAt-now));
+}
 
 function loadSyncCfg(){
   try{
@@ -692,6 +779,8 @@ function fmtTime(ts){
 function updateSyncUI(){
   const btn=document.getElementById("syncBtn");
   const txt=document.getElementById("syncTxt");
+  const now=Date.now();
+  const limited=isPushRateLimited(now);
   if(btn&&txt){
     if(!isSyncConfigured()){
       btn.className="sbtn";
@@ -699,6 +788,9 @@ function updateSyncUI(){
     }else if(syncState.mode==="busy"){
       btn.className="sbtn busy";
       txt.textContent="同步中";
+    }else if(limited){
+      btn.className="sbtn busy";
+      txt.textContent="限流等待";
     }else if(syncState.mode==="err"){
       btn.className="sbtn err";
       txt.textContent="同步异常";
@@ -712,18 +804,28 @@ function updateSyncUI(){
   }
   const ms=document.getElementById("syncModalStat");
   if(ms){
+    const quota=pushRateInfo&&Number.isFinite(pushRateInfo.remaining)&&(!pushRateInfo.resetAt||pushRateInfo.resetAt>now)
+      ?` · 本小时剩余写入 ${pushRateInfo.remaining}/${pushRateInfo.limit} 次`:"";
     if(!isSyncConfigured()){
       ms.className="mstat";
       ms.textContent="尚未配置云同步，当前进度仅保存在本机浏览器。";
-    }else if(syncState.mode==="err"){
-      ms.className="mstat err";
-      ms.textContent=syncState.msg||"同步失败";
     }else if(syncState.mode==="busy"){
       ms.className="mstat";
       ms.textContent="正在与 GitHub Gist 同步...";
+    }else if(limited){
+      const lim=pushRateInfo&&pushRateInfo.limit?pushRateInfo.limit:100;
+      ms.className="mstat warn";
+      ms.textContent=`GitHub 写入限流中（${lim} 次/小时），预计 ${fmtTime(pushBlockedUntil)} 自动恢复；本地进度已保存，可继续刷题。`;
+    }else if(syncState.mode==="err"){
+      ms.className="mstat err";
+      ms.textContent=syncState.msg||"同步失败";
+    }else if(syncDirty){
+      const plan=nextPushAt>now?` · 预计 ${fmtTime(nextPushAt)} 自动上传`:"";
+      ms.className="mstat warn";
+      ms.textContent=`有待上传的本地进度（已保存在本机）${plan}${quota}`;
     }else{
       ms.className="mstat ok";
-      ms.textContent=`云同步正常${syncState.lastOkAt?` · 上次同步 ${fmtTime(syncState.lastOkAt)}`:""}`;
+      ms.textContent=`云同步正常${syncState.lastOkAt?` · 上次同步 ${fmtTime(syncState.lastOkAt)}`:""}${quota}`;
     }
   }
   const cp=document.getElementById("copyPairBtn");
@@ -734,13 +836,49 @@ function updateSyncUI(){
   if(sn)sn.disabled=!isSyncConfigured();
 }
 
-function markDirty(delayMs=1200){
-  localRev++;
+function markDirty(delayMs=PUSH_DEBOUNCE_MS,passive=false){
   if(!isSyncConfigured())return;
+  if(passive){
+    passiveDirty=true;
+    return;
+  }
+  localRev++;
   syncDirty=true;
+  if(!firstDirtyAt)firstDirtyAt=Date.now();
+  if(syncState.mode==="err"&&!isPushRateLimited())syncState.mode="ok";
+  schedulePush(delayMs);
   updateSyncUI();
-  clearTimeout(pushTimer);
-  pushTimer=setTimeout(()=>{syncCycle({pushIfDirty:true});},delayMs);
+}
+
+async function buildGhError(res,isPush){
+  let detail="";
+  try{
+    const data=await res.json();
+    if(data&&typeof data.message==="string")detail=data.message.trim();
+  }catch{}
+  const remRaw=res.headers.get("X-RateLimit-Remaining");
+  const isRateLimit=res.status===429||(res.status===403&&((remRaw!==null&&Number(remRaw)<=0)||!!res.headers.get("Retry-After")||/rate limit/i.test(detail)));
+  if(isRateLimit){
+    const resetAt=parseRateLimitReset(res);
+    if(isPush){
+      pushBlockedUntil=Math.max(pushBlockedUntil,resetAt);
+      persistSyncMeta();
+    }
+    const lim=res.headers.get("X-RateLimit-Limit")||(pushRateInfo&&pushRateInfo.limit)||"";
+    const err=new Error(isPush
+      ?`GitHub 写入限流中${lim?`（${lim} 次/小时）`:""}，预计 ${fmtTime(resetAt)} 自动恢复，本地进度已保存`
+      :`GitHub 请求触发限流 (${res.status})，预计 ${fmtTime(resetAt)} 恢复`);
+    err.rateLimited=true;
+    err.resetAt=resetAt;
+    return err;
+  }
+  let hint="";
+  if(res.status===401)hint="Token 无效或已过期 (401)";
+  else if(res.status===403)hint=isPush?"Token 缺少 gist 写权限 (403)":"Token 缺少 gist 访问权限 (403)";
+  else if(res.status===404)hint=isPush?"找不到该 Gist ID (404)":"找不到该 Gist ID 或无权访问 (404)";
+  else hint=isPush?`上传失败 (${res.status})`:`GitHub 返回错误 (${res.status})`;
+  if(detail)hint+=`：${detail}`;
+  return new Error(hint);
 }
 
 async function fetchRemoteGist(useEtag){
@@ -755,10 +893,7 @@ async function fetchRemoteGist(useEtag){
     cache:"no-store"
   });
   if(res.status===304)return {notModified:true};
-  if(!res.ok){
-    const hint=res.status===401?"Token 无效或已过期 (401)":res.status===403?"Token 缺少 gist 权限或触发限流 (403)":res.status===404?"找不到该 Gist ID 或无权访问 (404)":`GitHub 返回错误 (${res.status})`;
-    throw new Error(hint);
-  }
+  if(!res.ok)throw await buildGhError(res,false);
   const etag=res.headers.get("ETag")||res.headers.get("etag")||"";
   const data=await res.json();
   const file=data?.files?.[GIST_FILE];
@@ -784,15 +919,14 @@ async function patchRemoteGist(payload,keepalive=false){
     cache:"no-store",
     keepalive:keepalive&&body.length<60000
   });
-  if(!res.ok){
-    const hint=res.status===401?"Token 无效或已过期 (401)":res.status===403?"Token 缺少 gist 写权限 (403)":res.status===404?"找不到该 Gist ID (404)":`上传失败 (${res.status})`;
-    throw new Error(hint);
-  }
+  if(res.ok)lastPushAt=Date.now();
+  updatePushRateFromHeaders(res);
+  if(!res.ok)throw await buildGhError(res,true);
   const etag=res.headers.get("ETag")||res.headers.get("etag")||"";
   return {etag};
 }
 
-async function syncCycle({pushIfDirty=true,forceFullGet=false}={}){
+async function syncCycle({pushIfDirty=true,forceFullGet=false,forcePush=false}={}){
   if(!isSyncConfigured()||syncBusy)return false;
   if(typeof navigator!=="undefined"&&navigator.onLine===false){
     syncState={mode:"err",msg:"当前处于离线状态，恢复网络后将自动同步",lastOkAt:syncState.lastOkAt};
@@ -802,22 +936,28 @@ async function syncCycle({pushIfDirty=true,forceFullGet=false}={}){
   syncBusy=true;
   syncState.mode="busy";
   updateSyncUI();
-  clearTimeout(pushTimer);
+  clearPushTimer();
+  let hadPendingChange=false;
   try{
-    lastPullAt=Date.now();
-    const useEtag=!forceFullGet&&!syncDirty&&!!lastEtag;
+    const now=Date.now();
+    lastPullAt=now;
+    const blockedNow=isPushRateLimited(now);
+    const intervalReady=forcePush||!lastPushAt||(now-lastPushAt>=PUSH_MIN_INTERVAL_MS);
+    const wantsPush=pushIfDirty&&!blockedNow&&intervalReady&&(syncDirty||forcePush||forceFullGet);
+    const useEtag=!forceFullGet&&!wantsPush&&!!lastEtag;
     const pulled=await fetchRemoteGist(useEtag);
     if(pulled.notModified){
-      if(syncDirty&&pushIfDirty){
+      if(syncDirty&&pushIfDirty&&forcePush&&!isPushRateLimited()){
         const pushRev=localRev;
         const payload=exportSyncPayload();
         const patched=await patchRemoteGist(payload,false);
         if(patched.etag)lastEtag=patched.etag;
         syncedRev=Math.max(syncedRev,pushRev);
         syncDirty=localRev>syncedRev;
+        if(!syncDirty){firstDirtyAt=0;passiveDirty=false;}
       }
-      syncState={mode:"ok",msg:"已同步",lastOkAt:Date.now()};
-      return true;
+      syncState={mode:"ok",msg:"已同步",lastOkAt:syncDirty?syncState.lastOkAt:Date.now()};
+      return !(forcePush&&syncDirty&&isPushRateLimited());
     }
 
     if(pulled.etag)lastEtag=pulled.etag;
@@ -825,7 +965,7 @@ async function syncCycle({pushIfDirty=true,forceFullGet=false}={}){
     const localBefore=exportSyncPayload();
     const localCanon=canonicalPayload(localBefore);
     let finalPayload=localBefore;
-    let needPush=syncDirty;
+    let needPush=syncDirty||(forcePush&&passiveDirty);
 
     if(pulled.remote&&typeof pulled.remote==="object"){
       const remoteCanon=canonicalPayload(pulled.remote);
@@ -841,41 +981,84 @@ async function syncCycle({pushIfDirty=true,forceFullGet=false}={}){
           render();
         }
       }
-      needPush=syncDirty||(canonicalPayload(finalPayload)!==remoteCanon);
+      if(canonicalPayload(finalPayload)!==remoteCanon)needPush=true;
     }else{
       needPush=true;
     }
 
     if(needPush&&pushIfDirty){
+      const now2=Date.now();
+      if(isPushRateLimited(now2)){
+        syncDirty=true;
+        if(!firstDirtyAt)firstDirtyAt=now2;
+        hadPendingChange=true;
+        syncState={mode:"ok",msg:"",lastOkAt:syncState.lastOkAt};
+        return !forcePush;
+      }
+      if(!forcePush&&lastPushAt&&(now2-lastPushAt<PUSH_MIN_INTERVAL_MS)){
+        syncDirty=true;
+        if(!firstDirtyAt)firstDirtyAt=now2;
+        hadPendingChange=true;
+        syncState={mode:"ok",msg:"",lastOkAt:syncState.lastOkAt};
+        return true;
+      }
       const patched=await patchRemoteGist(finalPayload,false);
       if(patched.etag)lastEtag=patched.etag;
       syncedRev=Math.max(syncedRev,pushRev);
       syncDirty=localRev>syncedRev;
+      if(syncDirty){
+        firstDirtyAt=Date.now();
+      }else{
+        firstDirtyAt=0;
+        passiveDirty=false;
+      }
+    }else if(needPush){
+      syncDirty=true;
+      if(!firstDirtyAt)firstDirtyAt=Date.now();
+      hadPendingChange=true;
     }
     syncState={mode:"ok",msg:"已同步",lastOkAt:Date.now()};
     return true;
   }catch(e){
+    if(e&&e.rateLimited&&isPushRateLimited()){
+      syncDirty=true;
+      if(!firstDirtyAt)firstDirtyAt=Date.now();
+      syncState={mode:"ok",msg:e.message||"",lastOkAt:syncState.lastOkAt};
+      return false;
+    }
     syncState={mode:"err",msg:e?.message||"同步失败，请检查网络",lastOkAt:syncState.lastOkAt};
     return false;
   }finally{
     syncBusy=false;
-    updateSyncUI();
-    if(syncDirty&&isSyncConfigured()&&syncState.mode==="ok"){
-      clearTimeout(pushTimer);
-      pushTimer=setTimeout(()=>{syncCycle({pushIfDirty:true});},800);
+    if(syncDirty&&isSyncConfigured()&&(syncState.mode==="ok"||isPushRateLimited()||hadPendingChange)){
+      schedulePush(PUSH_DEBOUNCE_MS);
     }
+    updateSyncUI();
   }
 }
 
 function flushOnLeave(){
-  if(!isSyncConfigured()||!syncDirty)return;
-  clearTimeout(pushTimer);
+  if(!isSyncConfigured()||syncBusy||(!syncDirty&&!passiveDirty))return;
+  const now=Date.now();
+  if(isPushRateLimited(now))return;
+  if(now-lastLeavePushAt<5000)return;
+  if(lastPushAt&&now-lastPushAt<LEAVE_PUSH_MIN_INTERVAL_MS)return;
+  lastLeavePushAt=now;
+  clearPushTimer();
   const pushRev=localRev;
   const payload=exportSyncPayload();
-  patchRemoteGist(payload,true).then(()=>{
+  patchRemoteGist(payload,true).then(patched=>{
+    if(patched&&patched.etag)lastEtag=patched.etag;
     syncedRev=Math.max(syncedRev,pushRev);
     syncDirty=localRev>syncedRev;
-  }).catch(()=>{syncDirty=true;});
+    if(!syncDirty){firstDirtyAt=0;passiveDirty=false;}
+    syncState={mode:"ok",msg:"已同步",lastOkAt:Date.now()};
+    updateSyncUI();
+  }).catch(()=>{
+    if(localRev>syncedRev||passiveDirty)syncDirty=true;
+    if(syncDirty)schedulePush(PUSH_DEBOUNCE_MS);
+    updateSyncUI();
+  });
 }
 
 function openSyncModal(){
@@ -902,16 +1085,33 @@ async function saveSyncCfg(){
   const token=document.getElementById("syncToken").value.trim();
   if(!/^[a-f0-9]{16,64}$/i.test(gistId)){showToast("请输入正确的 Gist ID");return;}
   if(!token){showToast("请输入 GitHub Token");return;}
+  const tokenChanged=token!==syncCfg.token||gistId!==syncCfg.gistId;
   syncCfg={gistId,token};
   lastEtag="";
+  if(tokenChanged){
+    pushBlockedUntil=0;
+    lastPushAt=0;
+    pushRateInfo=null;
+    persistSyncMeta();
+  }
   persistSyncCfg();
-  const ok=await syncCycle({pushIfDirty:true,forceFullGet:true});
+  const ok=await syncCycle({pushIfDirty:true,forceFullGet:true,forcePush:true});
   if(ok)showToast("云同步已连接");
+  else if(isPushRateLimited())showToast(`写入限流中，预计 ${fmtTime(pushBlockedUntil)} 自动恢复`);
 }
 async function manualSync(){
   if(!isSyncConfigured())return;
-  const ok=await syncCycle({pushIfDirty:true,forceFullGet:true});
-  showToast(ok?"同步完成":"同步失败，请查看状态");
+  if(isPushRateLimited()){
+    await syncCycle({pushIfDirty:false,forceFullGet:true});
+    if(isPushRateLimited()){
+      showToast(`GitHub 写入限流中，预计 ${fmtTime(pushBlockedUntil)} 恢复`);
+      return;
+    }
+  }
+  const ok=await syncCycle({pushIfDirty:true,forceFullGet:true,forcePush:true});
+  if(ok)showToast("同步完成");
+  else if(isPushRateLimited())showToast(`触发写入限流，预计 ${fmtTime(pushBlockedUntil)} 自动恢复`);
+  else showToast("同步失败，请查看状态");
 }
 function getBaseShareUrl(){
   if(typeof location!=="undefined"&&/^https?:/i.test(location.protocol)){
@@ -934,10 +1134,16 @@ async function copyPairLink(){
 }
 function disconnectSync(){
   if(!confirm("断开本机云同步？（本地已有刷题记录会保留）"))return;
-  clearTimeout(pushTimer);
+  clearPushTimer();
   syncCfg={gistId:"",token:""};
   lastEtag="";
   syncDirty=false;
+  passiveDirty=false;
+  firstDirtyAt=0;
+  lastPushAt=0;
+  pushBlockedUntil=0;
+  pushRateInfo=null;
+  persistSyncMeta();
   syncState={mode:"idle",msg:"已断开云同步",lastOkAt:0};
   persistSyncCfg();
   document.getElementById("syncGistId").value="";
@@ -962,7 +1168,7 @@ function importLocalJson(){
     applyMergedPayload(merged);
     save();
     render();
-    markDirty(400);
+    markDirty(2000);
     showToast("已合并导入进度");
   }catch{
     showToast("JSON 格式不正确");
@@ -996,7 +1202,7 @@ function drawTest50(byUser=false){
   S.testAns={};
   S.testAnsClearedAt=0;
   save();render();
-  if(byUser)markDirty(1200);
+  if(byUser)markDirty(PUSH_DEBOUNCE_MS);
 }
 
 function curList(){
@@ -1049,7 +1255,7 @@ function toggleHesitate(id){
   }
   rebuildDerived(curId===id?null:curId);
   save();render();
-  markDirty(1000);
+  markDirty(PUSH_DEBOUNCE_MS);
 }
 
 function ensureSessionActive(ts){
@@ -1074,7 +1280,7 @@ function pick(id,val){
     map[id]={v:val,done:true,t:ts};
     afterGrade(id,val,ts);
     save();render();
-    markDirty(1200);
+    markDirty(PUSH_DEBOUNCE_MS);
   }
 }
 
@@ -1087,7 +1293,7 @@ function confirmMulti(id){
   r.t=ts;
   afterGrade(id,r.v,ts);
   save();render();
-  markDirty(1200);
+  markDirty(PUSH_DEBOUNCE_MS);
 }
 
 function setTab(tab){
@@ -1106,7 +1312,7 @@ function toggleFullBank(){
   S.testIdx=0;
   S.testIdxTs=ts;
   save();render();
-  markDirty(1500);
+  markDirty(PUSH_DEBOUNCE_MS);
 }
 
 function clearMastered(){
@@ -1126,7 +1332,7 @@ function clearMastered(){
   S.wrongIdx=0;
   S.wrongIdxTs=ts;
   save();render();
-  markDirty(800);
+  markDirty(PUSH_DEBOUNCE_MS);
 }
 
 function shuffleWrong(){
@@ -1138,7 +1344,7 @@ function shuffleWrong(){
   S.wrongIdx=0;
   S.wrongIdxTs=ts;
   save();render();
-  markDirty(1200);
+  markDirty(PUSH_DEBOUNCE_MS);
 }
 
 function resetCurrent(){
@@ -1158,7 +1364,7 @@ function resetCurrent(){
     S.wrongAns={};S.wrongAnsClearedAt=ts;S.wrongIdx=0;S.wrongIdxTs=ts;
   }
   save();render();
-  markDirty(800);
+  markDirty(PUSH_DEBOUNCE_MS);
 }
 
 function go(n){
@@ -1167,7 +1373,7 @@ function go(n){
   if(n>=0&&n<list.length){
     setCurIdx(n,true);
     save();render();
-    markDirty(3000);
+    markDirty(0,true);
   }
 }
 
@@ -1304,13 +1510,17 @@ if(typeof window!=="undefined"&&window.addEventListener){
 }
 if(typeof setInterval==="function"){
   setInterval(()=>{
-    if(!isSyncConfigured()||syncBusy||syncDirty)return;
+    if(!isSyncConfigured()||syncBusy)return;
     if(typeof document!=="undefined"&&document.visibilityState==="hidden")return;
+    const now=Date.now();
+    if(isPushRateLimited(now))return;
+    if(syncDirty&&nextPushAt&&now<nextPushAt)return;
     syncCycle({pushIfDirty:true});
-  },10000);
+  },PULL_INTERVAL_MS);
 }
 
 loadSyncCfg();
+loadSyncMeta();
 const justPaired=checkHashPairing();
 if(!S.testList||!S.testList.length)drawTest50(false);
 else{save();render();}
