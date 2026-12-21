@@ -805,6 +805,277 @@ function showToast(msg){
 }
 
 // --- Sync Payload & Deterministic LWW Merge ---
+function deriveExamSessionTs(sess){
+  if(!sess||typeof sess!=="object")return 0;
+  let ts=Math.max(Number(sess.sessionTs)||0,Number(sess.idxTs)||0,Number(sess.endedAt)||0,Number(sess.startedAt)||0,Number(sess.id)||0);
+  if(sess.ans&&typeof sess.ans==="object"){
+    for(const id in sess.ans){
+      const t=Number(sess.ans[id]?.t)||0;
+      if(t>ts)ts=t;
+    }
+  }
+  if(sess.flagTs&&typeof sess.flagTs==="object"){
+    for(const id in sess.flagTs){
+      const t=Number(sess.flagTs[id])||0;
+      if(t>ts)ts=t;
+    }
+  }
+  return ts;
+}
+
+function pruneDeletedExamHistory(raw){
+  const out={};
+  if(!raw||typeof raw!=="object")return out;
+  const cutoff=Date.now()-60*86400000;
+  const pairs=[];
+  for(const k in raw){
+    const id=Number(k),t=Number(raw[k])||0;
+    if(id>0&&t>=cutoff)pairs.push([String(id),t]);
+  }
+  pairs.sort((a,b)=>b[1]-a[1]);
+  for(const [k,t] of pairs.slice(0,50))out[k]=t;
+  return out;
+}
+
+function compactExamSessionForSync(sess){
+  const clean=sanitizeExamSession(sess);
+  if(!clean)return null;
+  if(clean.result){
+    const compactAns={};
+    for(const id in clean.ans){
+      const r=clean.ans[id];
+      if(r&&r.v)compactAns[id]={v:r.v,done:!!r.done,t:r.t||0};
+    }
+    clean.ans=compactAns;
+    if(clean.flagTs&&!Object.keys(clean.flagTs).length)delete clean.flagTs;
+  }
+  return clean;
+}
+
+function exportExamSync(){
+  const deletedHistory=pruneDeletedExamHistory(EX.deletedHistory);
+  const history=(EX.history||[])
+    .filter(h=>h&&h.result&&!(deletedHistory[String(h.id)]>0))
+    .map(compactExamSessionForSync)
+    .filter(Boolean)
+    .sort((a,b)=>(b.endedAt||b.id)-(a.endedAt||a.id))
+    .slice(0,EXAM_HIST_MAX);
+  const sess=EX.session&&!(deletedHistory[String(EX.session.id)]>0)?compactExamSessionForSync(EX.session):null;
+  return {
+    prefs:{
+      revealMode:EX.prefs.revealMode==="instant"?"instant":"blind",
+      strategy:["random","fresh","wrong"].includes(EX.prefs.strategy)?EX.prefs.strategy:"random",
+      timeLimitMin:[0,60,90].includes(Number(EX.prefs.timeLimitMin))?Number(EX.prefs.timeLimitMin):0,
+      syncOnSubmit:EX.prefs.syncOnSubmit!==false
+    },
+    prefsTs:Number(EX.prefsTs)||0,
+    session:sess,
+    sessionTs:sess?Math.max(Number(EX.sessionTs)||0,deriveExamSessionTs(sess)):(Number(EX.sessionTs)||0),
+    history,
+    deletedHistory
+  };
+}
+
+function mergeExamFlags(localSess,remoteSess){
+  const lFlags=localSess.flags||{},rFlags=remoteSess.flags||{};
+  const lFt=localSess.flagTs||{},rFt=remoteSess.flagTs||{};
+  const flags={},flagTs={};
+  const keys=new Set([...Object.keys(lFlags),...Object.keys(rFlags),...Object.keys(lFt),...Object.keys(rFt)]);
+  for(const id of keys){
+    if(!QMAP[id])continue;
+    const lt=Number(lFt[id])||0,rt=Number(rFt[id])||0;
+    const lOn=!!lFlags[id],rOn=!!rFlags[id];
+    let on=false,t=Math.max(lt,rt);
+    if(lt>0||rt>0){
+      if(rt>lt)on=rOn;
+      else if(lt>rt)on=lOn;
+      else on=lOn||rOn;
+    }else{
+      on=lOn||rOn;
+    }
+    if(on)flags[id]=1;
+    if(t>0)flagTs[id]=t;
+  }
+  return {flags,flagTs};
+}
+
+function mergeSameExamSession(a,b){
+  const sa=sanitizeExamSession(a),sb=sanitizeExamSession(b);
+  if(!sa)return sb;
+  if(!sb)return sa;
+  const submitted=(sa.result&&!sb.result)?sa:(sb.result&&!sa.result)?sb:null;
+  const primaryTs=deriveExamSessionTs(sa),otherTs=deriveExamSessionTs(sb);
+  const base=submitted||(otherTs>primaryTs?sb:sa);
+  const other=base===sa?sb:sa;
+  const ans=mergeAnswerMap(sa.ans,sb.ans,-1);
+  const {flags,flagTs}=mergeExamFlags(sa,sb);
+  const lIdxTs=Number(sa.idxTs)||0,rIdxTs=Number(sb.idxTs)||0;
+  let idx=base.idx||0,idxTs=Math.max(lIdxTs,rIdxTs);
+  if(rIdxTs>lIdxTs)idx=sb.idx||0;
+  else if(lIdxTs>rIdxTs)idx=sa.idx||0;
+  idx=Math.min(Math.max(0,idx),Math.max(0,base.list.length-1));
+  const mergedResult=sa.result&&sb.result?((deriveExamSessionTs(sb)>deriveExamSessionTs(sa))?sb.result:sa.result):(sa.result||sb.result||null);
+  const merged={
+    id:base.id,
+    startedAt:Math.min(sa.startedAt||base.startedAt,sb.startedAt||base.startedAt),
+    endedAt:mergedResult?Math.max(sa.endedAt||0,sb.endedAt||0):0,
+    elapsedSec:mergedResult&&base.timeLimitMin>0&&Math.max(sa.autoSubmitted?1:0,sb.autoSubmitted?1:0)
+      ?Math.max(sa.elapsedSec||0,sb.elapsedSec||0,base.timeLimitMin*60)
+      :Math.max(sa.elapsedSec||0,sb.elapsedSec||0),
+    timeLimitMin:base.timeLimitMin,
+    autoSubmitted:!!(sa.autoSubmitted||sb.autoSubmitted),
+    revealMode:base.revealMode,
+    strategy:base.strategy,
+    syncOnSubmit:base.syncOnSubmit,
+    syncedToBook:!!(sa.syncedToBook||sb.syncedToBook),
+    syncedWrongCount:Math.max(sa.syncedWrongCount||0,sb.syncedWrongCount||0),
+    list:base.list,
+    ans,
+    flags,
+    flagTs,
+    idx,
+    idxTs,
+    sessionTs:Math.max(primaryTs,otherTs),
+    result:mergedResult
+  };
+  return compactExamSessionForSync(merged);
+}
+
+function mergeExamSync(localRaw,remoteRaw){
+  const local=localRaw&&typeof localRaw==="object"?localRaw:exportExamSync();
+  const remote=remoteRaw&&typeof remoteRaw==="object"?remoteRaw:null;
+  const del={};
+  const lDel=pruneDeletedExamHistory(local.deletedHistory);
+  const rDel=pruneDeletedExamHistory(remote&&remote.deletedHistory);
+  const delKeys=new Set([...Object.keys(lDel),...Object.keys(rDel)]);
+  for(const k of delKeys)del[k]=Math.max(lDel[k]||0,rDel[k]||0);
+  const deletedHistory=pruneDeletedExamHistory(del);
+
+  const histMap=new Map();
+  const allHist=[...(Array.isArray(local.history)?local.history:[]),...(remote&&Array.isArray(remote.history)?remote.history:[])];
+  for(const item of allHist){
+    const s=sanitizeExamSession(item);
+    if(!s||!s.result||deletedHistory[String(s.id)]>0)continue;
+    if(histMap.has(s.id))histMap.set(s.id,mergeSameExamSession(histMap.get(s.id),s));
+    else histMap.set(s.id,compactExamSessionForSync(s));
+  }
+  const history=[...histMap.values()]
+    .sort((a,b)=>(b.endedAt||b.id)-(a.endedAt||a.id))
+    .slice(0,EXAM_HIST_MAX);
+
+  const lPrefsTs=Number(local.prefsTs)||0,rPrefsTs=Number(remote&&remote.prefsTs)||0;
+  const rawPrefs=(rPrefsTs>lPrefsTs&&remote?.prefs)?remote.prefs:(local.prefs||defaultExamPrefs());
+  const prefs={
+    revealMode:rawPrefs.revealMode==="instant"?"instant":"blind",
+    strategy:["random","fresh","wrong"].includes(rawPrefs.strategy)?rawPrefs.strategy:"random",
+    timeLimitMin:[0,60,90].includes(Number(rawPrefs.timeLimitMin))?Number(rawPrefs.timeLimitMin):0,
+    syncOnSubmit:rawPrefs.syncOnSubmit!==false
+  };
+  const prefsTs=Math.max(lPrefsTs,rPrefsTs);
+
+  const lsRaw=local.session&&!(deletedHistory[String(local.session.id)]>0)?sanitizeExamSession(local.session):null;
+  const rsRaw=remote&&remote.session&&!(deletedHistory[String(remote.session.id)]>0)?sanitizeExamSession(remote.session):null;
+  let session=null,sessionTs=0;
+  if(lsRaw&&rsRaw){
+    if(lsRaw.id===rsRaw.id){
+      session=mergeSameExamSession(lsRaw,rsRaw);
+      sessionTs=Math.max(Number(local.sessionTs)||0,Number(remote.sessionTs)||0,deriveExamSessionTs(session));
+    }else{
+      const lt=Math.max(Number(local.sessionTs)||0,deriveExamSessionTs(lsRaw));
+      const rt=Math.max(Number(remote.sessionTs)||0,deriveExamSessionTs(rsRaw));
+      if(rt>lt||(rt===lt&&rsRaw.id>lsRaw.id)){session=compactExamSessionForSync(rsRaw);sessionTs=rt;}
+      else{session=compactExamSessionForSync(lsRaw);sessionTs=lt;}
+    }
+  }else if(rsRaw){
+    session=compactExamSessionForSync(rsRaw);
+    sessionTs=Math.max(Number(remote.sessionTs)||0,deriveExamSessionTs(rsRaw));
+  }else if(lsRaw){
+    session=compactExamSessionForSync(lsRaw);
+    sessionTs=Math.max(Number(local.sessionTs)||0,deriveExamSessionTs(lsRaw));
+  }
+  return {prefs,prefsTs,session,sessionTs,history,deletedHistory};
+}
+
+function canonicalExamSync(ex,sortObj){
+  if(!ex||typeof ex!=="object")return null;
+  const canonSess=raw=>{
+    const s=compactExamSessionForSync(raw);
+    if(!s)return null;
+    const activeAns={};
+    for(const k of Object.keys(s.ans||{}).sort()){
+      const r=s.ans[k];
+      if(r&&((r.v&&r.v.length>0)||r.t>0))activeAns[k]={v:r.v||"",done:!!r.done,t:r.t||0};
+    }
+    return {
+      id:s.id,
+      startedAt:s.startedAt,
+      endedAt:s.endedAt,
+      elapsedSec:s.elapsedSec,
+      timeLimitMin:s.timeLimitMin,
+      autoSubmitted:s.autoSubmitted,
+      revealMode:s.revealMode,
+      strategy:s.strategy,
+      syncOnSubmit:s.syncOnSubmit,
+      syncedToBook:s.syncedToBook,
+      syncedWrongCount:s.syncedWrongCount,
+      list:s.list,
+      ans:activeAns,
+      flags:sortObj(s.flags),
+      flagTs:sortObj(s.flagTs),
+      idx:s.idx,
+      idxTs:s.idxTs||0,
+      result:s.result||null
+    };
+  };
+  return {
+    prefs:{
+      revealMode:ex.prefs?.revealMode==="instant"?"instant":"blind",
+      strategy:["random","fresh","wrong"].includes(ex.prefs?.strategy)?ex.prefs.strategy:"random",
+      timeLimitMin:[0,60,90].includes(Number(ex.prefs?.timeLimitMin))?Number(ex.prefs.timeLimitMin):0,
+      syncOnSubmit:ex.prefs?.syncOnSubmit!==false
+    },
+    prefsTs:Number(ex.prefsTs)||0,
+    session:ex.session?canonSess(ex.session):null,
+    sessionTs:Number(ex.sessionTs)||0,
+    history:(ex.history||[]).map(canonSess).filter(Boolean).sort((a,b)=>(b.endedAt||b.id)-(a.endedAt||a.id)),
+    deletedHistory:sortObj(pruneDeletedExamHistory(ex.deletedHistory))
+  };
+}
+
+function applyMergedExamSync(m){
+  if(!m||typeof m!=="object")return;
+  EX.prefs=m.prefs||defaultExamPrefs();
+  EX.prefsTs=Number(m.prefsTs)||0;
+  EX.deletedHistory=pruneDeletedExamHistory(m.deletedHistory);
+  EX.history=Array.isArray(m.history)?m.history.map(sanitizeExamSession).filter(h=>h&&h.result&&!(EX.deletedHistory[String(h.id)]>0)).slice(0,EXAM_HIST_MAX):[];
+  const prevSessId=EX.session?EX.session.id:0;
+  EX.session=m.session?sanitizeExamSession(m.session):null;
+  EX.sessionTs=Number(m.sessionTs)||deriveExamSessionTs(EX.session);
+  if(EX.viewingHistoryId&&!EX.history.some(h=>h.id===EX.viewingHistoryId)){
+    EX.viewingHistoryId=null;
+    EX.phase="setup";
+  }else if(!EX.viewingHistoryId){
+    if(EX.phase==="active"&&EX.session){
+      if(EX.session.result){
+        stopExamTimer();
+        examPaused=false;
+        EX.phase="result";
+        EX.reviewFilter=EX.session.result.wrong>0?"wrong":EX.session.result.blank>0?"blank":"all";
+        EX.reviewIdx=0;
+      }else if(prevSessId!==EX.session.id){
+        if(S.tab==="exam")syncExamTimer();
+      }
+    }else if(EX.phase==="result"&&EX.session&&!EX.session.result&&prevSessId!==EX.session.id){
+      EX.phase="active";
+      if(S.tab==="exam")syncExamTimer();
+    }else if(!EX.session&&EX.phase!=="setup"){
+      stopExamTimer();
+      EX.phase="setup";
+    }
+  }
+  saveExamState();
+}
+
 function exportSyncPayload(){
   return {
     schema:1,
@@ -826,7 +1097,8 @@ function exportSyncPayload(){
     testIdx:S.testIdx||0,
     testIdxTs:S.testIdxTs||0,
     fullBank:!!S.fullBank,
-    fullBankTs:S.fullBankTs||0
+    fullBankTs:S.fullBankTs||0,
+    exam:exportExamSync()
   };
 }
 
@@ -891,7 +1163,8 @@ function canonicalPayload(p){
     testIdx:p.testIdx||0,
     testIdxTs:p.testIdxTs||0,
     fullBank:!!p.fullBank,
-    fullBankTs:p.fullBankTs||0
+    fullBankTs:p.fullBankTs||0,
+    exam:canonicalExamSync(p.exam,sortObj)
   });
 }
 
@@ -1006,7 +1279,8 @@ function mergePayload(local,remote){
     testIdx,
     testIdxTs,
     fullBank,
-    fullBankTs
+    fullBankTs,
+    exam:mergeExamSync(local.exam,remote.exam)
   };
 }
 
@@ -1032,6 +1306,7 @@ function applyMergedPayload(m){
   S.fullBankTs=m.fullBankTs;
   S.lastTs=Math.max(S.lastTs||0,m.updatedAt||0);
   lastClock=Math.max(lastClock,S.lastTs||0);
+  if(m.exam)applyMergedExamSync(m.exam);
   rebuildDerived(keepCur);
 }
 
@@ -1956,10 +2231,13 @@ function defaultExamPrefs(){
 let EX={
   phase:"setup",
   prefs:defaultExamPrefs(),
+  prefsTs:0,
   session:null,
+  sessionTs:0,
   reviewFilter:"all",
   reviewIdx:0,
   history:[],
+  deletedHistory:{},
   viewingHistoryId:null
 };
 
@@ -1981,6 +2259,13 @@ function sanitizeExamSession(raw){
   if(raw.flags&&typeof raw.flags==="object"){
     for(const id in raw.flags)if(QMAP[id]&&raw.flags[id])flags[id]=1;
   }
+  const flagTs={};
+  if(raw.flagTs&&typeof raw.flagTs==="object"){
+    for(const id in raw.flagTs){
+      const t=Number(raw.flagTs[id])||0;
+      if(QMAP[id]&&t>0)flagTs[id]=t;
+    }
+  }
   const timeLimitMin=[0,60,90].includes(Number(raw.timeLimitMin))?Number(raw.timeLimitMin):0;
   return {
     id:Number(raw.id)||Date.now(),
@@ -1997,7 +2282,10 @@ function sanitizeExamSession(raw){
     list,
     ans,
     flags,
+    flagTs,
     idx:Math.min(Math.max(0,Math.floor(Number(raw.idx)||0)),list.length-1),
+    idxTs:Number(raw.idxTs)||0,
+    sessionTs:Number(raw.sessionTs)||0,
     result:raw.result&&typeof raw.result==="object"?raw.result:null
   };
 }
@@ -2013,8 +2301,12 @@ function loadExamState(){
       timeLimitMin:[0,60,90].includes(Number(p.timeLimitMin))?Number(p.timeLimitMin):0,
       syncOnSubmit:p.syncOnSubmit!==false
     };
+    EX.prefsTs=Number(raw.prefsTs)||0;
+    EX.deletedHistory=pruneDeletedExamHistory(raw.deletedHistory);
     EX.session=sanitizeExamSession(raw.session);
-    EX.history=Array.isArray(raw.history)?raw.history.map(sanitizeExamSession).filter(h=>h&&h.result).slice(0,EXAM_HIST_MAX):[];
+    if(EX.session&&EX.deletedHistory[String(EX.session.id)]>0)EX.session=null;
+    EX.sessionTs=EX.session?Math.max(Number(raw.sessionTs)||0,deriveExamSessionTs(EX.session)):(Number(raw.sessionTs)||0);
+    EX.history=Array.isArray(raw.history)?raw.history.map(sanitizeExamSession).filter(h=>h&&h.result&&!(EX.deletedHistory[String(h.id)]>0)).slice(0,EXAM_HIST_MAX):[];
     if(raw.phase==="active"&&EX.session&&!EX.session.result)EX.phase="active";
     else if(raw.phase==="result"&&EX.session&&EX.session.result)EX.phase="result";
     else EX.phase="setup";
@@ -2029,10 +2321,13 @@ function saveExamState(){
     localStorage.setItem(EXAM_KEY,JSON.stringify({
       phase:EX.viewingHistoryId?"setup":EX.phase,
       prefs:EX.prefs,
+      prefsTs:EX.prefsTs||0,
       session:EX.session,
+      sessionTs:EX.sessionTs||deriveExamSessionTs(EX.session),
       reviewFilter:EX.reviewFilter,
       reviewIdx:EX.reviewIdx,
-      history:(EX.history||[]).slice(0,EXAM_HIST_MAX)
+      history:(EX.history||[]).slice(0,EXAM_HIST_MAX),
+      deletedHistory:pruneDeletedExamHistory(EX.deletedHistory)
     }));
   }catch{}
 }
@@ -2165,7 +2460,9 @@ function setExamPref(key,val){
   else if(key==="strategy"&&["random","fresh","wrong"].includes(val))EX.prefs.strategy=val;
   else if(key==="timeLimitMin"&&[0,60,90].includes(Number(val)))EX.prefs.timeLimitMin=Number(val);
   else if(key==="syncOnSubmit")EX.prefs.syncOnSubmit=!!val;
+  EX.prefsTs=nowTs();
   saveExamState();
+  markDirty(PUSH_DEBOUNCE_MS);
   renderExam();
 }
 
@@ -2190,7 +2487,7 @@ function startNewExam(){
   stopExamTimer();
   examPaused=false;
   examSheetOpen=true;
-  const ts=Date.now();
+  const ts=nowTs();
   const list=drawExamIds(EX.prefs.strategy);
   EX.session={
     id:ts,
@@ -2207,14 +2504,19 @@ function startNewExam(){
     list,
     ans:{},
     flags:{},
+    flagTs:{},
     idx:0,
+    idxTs:ts,
+    sessionTs:ts,
     result:null
   };
+  EX.sessionTs=ts;
   EX.viewingHistoryId=null;
   EX.phase="active";
   EX.reviewFilter="all";
   EX.reviewIdx=0;
   saveExamState();
+  markDirty(PUSH_DEBOUNCE_MS);
   renderExam();
   syncExamTimer();
   if(typeof window!=="undefined"&&window.scrollTo)window.scrollTo(0,0);
@@ -2270,20 +2572,22 @@ function examPick(id,val){
   const t=q[1];
   const r=sess.ans[id]||{v:"",done:false,t:0};
   if(sess.revealMode==="instant"&&r.done)return;
-  const ts=Date.now();
+  const ts=nowTs();
   if(t===1){
     const s=new Set(r.v?r.v.split(""):[]);
     s.has(val)?s.delete(val):s.add(val);
     const nv=[...s].sort().join("");
-    if(nv)sess.ans[id]={v:nv,done:false,t:ts};
-    else delete sess.ans[id];
+    sess.ans[id]={v:nv,done:false,t:ts};
   }else if(sess.revealMode==="blind"){
-    if(r.v===val)delete sess.ans[id];
+    if(r.v===val)sess.ans[id]={v:"",done:false,t:ts};
     else sess.ans[id]={v:val,done:false,t:ts};
   }else{
     sess.ans[id]={v:val,done:true,t:ts};
   }
+  sess.sessionTs=ts;
+  EX.sessionTs=ts;
   saveExamState();
+  markDirty(PUSH_DEBOUNCE_MS);
   renderExam();
 }
 
@@ -2293,18 +2597,28 @@ function examConfirmMulti(id){
   const sess=EX.session;
   const r=sess.ans[id];
   if(!r||!r.v||r.done)return;
+  const ts=nowTs();
   r.done=true;
-  r.t=Date.now();
+  r.t=ts;
+  sess.sessionTs=ts;
+  EX.sessionTs=ts;
   saveExamState();
+  markDirty(PUSH_DEBOUNCE_MS);
   renderExam();
 }
 
 function examToggleFlag(id){
   if(EX.phase!=="active"||!EX.session||EX.session.result)return;
   const sess=EX.session;
+  const ts=nowTs();
+  if(!sess.flagTs||typeof sess.flagTs!=="object")sess.flagTs={};
   if(sess.flags[id])delete sess.flags[id];
   else sess.flags[id]=1;
+  sess.flagTs[id]=ts;
+  sess.sessionTs=ts;
+  EX.sessionTs=ts;
   saveExamState();
+  markDirty(PUSH_DEBOUNCE_MS);
   renderExam();
 }
 
@@ -2312,8 +2626,13 @@ function examGo(n){
   if(EX.phase!=="active"||!EX.session)return;
   const len=EX.session.list.length;
   if(n<0||n>=len)return;
+  const ts=nowTs();
   EX.session.idx=n;
+  EX.session.idxTs=ts;
+  EX.session.sessionTs=ts;
+  EX.sessionTs=ts;
   saveExamState();
+  markDirty(PUSH_DEBOUNCE_MS,true);
   renderExam();
 }
 
@@ -2470,9 +2789,13 @@ function syncExamToBook(sess,silent=false){
   sess.syncedToBook=true;
   sess.syncedWrongCount=wrongCnt;
   if(EX.session&&EX.session.id===sess.id){EX.session.syncedToBook=true;EX.session.syncedWrongCount=wrongCnt;}
+  const syncTs=nowTs();
+  sess.sessionTs=Math.max(sess.sessionTs||0,syncTs);
+  if(EX.session&&EX.session.id===sess.id){EX.session.sessionTs=Math.max(EX.session.sessionTs||0,syncTs);EX.sessionTs=Math.max(EX.sessionTs||0,syncTs);}
   const hi=(EX.history||[]).find(h=>h.id===sess.id);
-  if(hi){hi.syncedToBook=true;hi.syncedWrongCount=wrongCnt;}
+  if(hi){hi.syncedToBook=true;hi.syncedWrongCount=wrongCnt;hi.sessionTs=Math.max(hi.sessionTs||0,syncTs);}
   saveExamState();
+  if(written===0)markDirty(PUSH_DEBOUNCE_MS);
   if(!silent)showToast(`已更新 ${written} 题进度，${wrongCnt} 道错题已加入错题本`);
   return wrongCnt;
 }
@@ -2492,7 +2815,10 @@ function submitExam(autoSubmitted=false){
   const sess=EX.session;
   if(autoSubmitted&&sess.timeLimitMin>0)sess.elapsedSec=sess.timeLimitMin*60;
   sess.autoSubmitted=!!autoSubmitted;
-  sess.endedAt=Date.now();
+  const endTs=nowTs();
+  sess.endedAt=endTs;
+  sess.sessionTs=endTs;
+  EX.sessionTs=endTs;
   sess.result=gradeExamSession(sess);
   if(sess.syncOnSubmit)syncExamToBook(sess,true);
   const snapshot=JSON.parse(JSON.stringify(sess));
@@ -2503,6 +2829,7 @@ function submitExam(autoSubmitted=false){
   EX.reviewIdx=0;
   examMountedTab=false;
   saveExamState();
+  markDirty(1200);
   render();
   if(autoSubmitted)showToast("时间到，已自动交卷并完成统一判分");
   else showToast(`交卷完成，得分 ${sess.result.totalScore} / ${sess.result.maxScore}`);
@@ -2529,9 +2856,16 @@ function viewExamHistory(id){
 }
 
 function deleteExamHistory(id){
-  EX.history=(EX.history||[]).filter(h=>h.id!==Number(id));
-  if(EX.viewingHistoryId===Number(id)){EX.viewingHistoryId=null;EX.phase="setup";}
+  const numId=Number(id);
+  const ts=nowTs();
+  if(!EX.deletedHistory||typeof EX.deletedHistory!=="object")EX.deletedHistory={};
+  EX.deletedHistory[String(numId)]=ts;
+  EX.deletedHistory=pruneDeletedExamHistory(EX.deletedHistory);
+  EX.history=(EX.history||[]).filter(h=>h.id!==numId);
+  if(EX.session&&EX.session.id===numId){EX.session=null;EX.sessionTs=ts;if(EX.phase==="result"&&!EX.viewingHistoryId)EX.phase="setup";}
+  if(EX.viewingHistoryId===numId){EX.viewingHistoryId=null;EX.phase="setup";}
   saveExamState();
+  markDirty(PUSH_DEBOUNCE_MS);
   renderExam();
 }
 
