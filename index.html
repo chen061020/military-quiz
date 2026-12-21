@@ -525,6 +525,7 @@ const INIT_WRONG=[];
 const INIT_WRONG_SET=new Set(INIT_WRONG);
 const V1_CODES=[];
 const D1_MIN_CODES=[];
+const INIT_EXAM_HISTORY=[];
 const ONLINE_URL="https://chen061020.github.io/military-quiz/";
 const SYNC_TAG="chaoxing_day1_149_v2";
 const KEY="mil_full_quiz_v2";
@@ -917,6 +918,7 @@ function mergeSameExamSession(a,b){
   const mergedResult=sa.result&&sb.result?((deriveExamSessionTs(sb)>deriveExamSessionTs(sa))?sb.result:sa.result):(sa.result||sb.result||null);
   const merged={
     id:base.id,
+    label:base.label||other.label||"",
     startedAt:Math.min(sa.startedAt||base.startedAt,sb.startedAt||base.startedAt),
     endedAt:mergedResult?Math.max(sa.endedAt||0,sb.endedAt||0):0,
     elapsedSec:mergedResult&&base.timeLimitMin>0&&Math.max(sa.autoSubmitted?1:0,sb.autoSubmitted?1:0)
@@ -1008,6 +1010,7 @@ function canonicalExamSync(ex,sortObj){
     }
     return {
       id:s.id,
+      label:s.label||"",
       startedAt:s.startedAt,
       endedAt:s.endedAt,
       elapsedSec:s.elapsedSec,
@@ -2267,8 +2270,10 @@ function sanitizeExamSession(raw){
     }
   }
   const timeLimitMin=[0,60,90].includes(Number(raw.timeLimitMin))?Number(raw.timeLimitMin):0;
+  const label=typeof raw.label==="string"?raw.label.trim().slice(0,40):"";
   return {
     id:Number(raw.id)||Date.now(),
+    label,
     startedAt:Number(raw.startedAt)||Date.now(),
     endedAt:Number(raw.endedAt)||0,
     elapsedSec:Math.max(0,Math.floor(Number(raw.elapsedSec)||0)),
@@ -2293,27 +2298,45 @@ function sanitizeExamSession(raw){
 function loadExamState(){
   try{
     const raw=JSON.parse(localStorage.getItem(EXAM_KEY)||"null");
-    if(!raw||typeof raw!=="object")return;
-    const p=raw.prefs||{};
-    EX.prefs={
-      revealMode:p.revealMode==="instant"?"instant":"blind",
-      strategy:["random","fresh","wrong"].includes(p.strategy)?p.strategy:"random",
-      timeLimitMin:[0,60,90].includes(Number(p.timeLimitMin))?Number(p.timeLimitMin):0,
-      syncOnSubmit:p.syncOnSubmit!==false
-    };
-    EX.prefsTs=Number(raw.prefsTs)||0;
-    EX.deletedHistory=pruneDeletedExamHistory(raw.deletedHistory);
-    EX.session=sanitizeExamSession(raw.session);
-    if(EX.session&&EX.deletedHistory[String(EX.session.id)]>0)EX.session=null;
-    EX.sessionTs=EX.session?Math.max(Number(raw.sessionTs)||0,deriveExamSessionTs(EX.session)):(Number(raw.sessionTs)||0);
-    EX.history=Array.isArray(raw.history)?raw.history.map(sanitizeExamSession).filter(h=>h&&h.result&&!(EX.deletedHistory[String(h.id)]>0)).slice(0,EXAM_HIST_MAX):[];
-    if(raw.phase==="active"&&EX.session&&!EX.session.result)EX.phase="active";
-    else if(raw.phase==="result"&&EX.session&&EX.session.result)EX.phase="result";
-    else EX.phase="setup";
-    if(["all","wrong","blank","flag"].includes(raw.reviewFilter))EX.reviewFilter=raw.reviewFilter;
-    EX.reviewIdx=Math.max(0,Math.floor(Number(raw.reviewIdx)||0));
-    EX.viewingHistoryId=null;
+    if(raw&&typeof raw==="object"){
+      const p=raw.prefs||{};
+      EX.prefs={
+        revealMode:p.revealMode==="instant"?"instant":"blind",
+        strategy:["random","fresh","wrong"].includes(p.strategy)?p.strategy:"random",
+        timeLimitMin:[0,60,90].includes(Number(p.timeLimitMin))?Number(p.timeLimitMin):0,
+        syncOnSubmit:p.syncOnSubmit!==false
+      };
+      EX.prefsTs=Number(raw.prefsTs)||0;
+      EX.deletedHistory=pruneDeletedExamHistory(raw.deletedHistory);
+      EX.session=sanitizeExamSession(raw.session);
+      if(EX.session&&EX.deletedHistory[String(EX.session.id)]>0)EX.session=null;
+      EX.sessionTs=EX.session?Math.max(Number(raw.sessionTs)||0,deriveExamSessionTs(EX.session)):(Number(raw.sessionTs)||0);
+      EX.history=Array.isArray(raw.history)?raw.history.map(sanitizeExamSession).filter(h=>h&&h.result&&!(EX.deletedHistory[String(h.id)]>0)).slice(0,EXAM_HIST_MAX):[];
+      if(raw.phase==="active"&&EX.session&&!EX.session.result)EX.phase="active";
+      else if(raw.phase==="result"&&EX.session&&EX.session.result)EX.phase="result";
+      else EX.phase="setup";
+      if(["all","wrong","blank","flag"].includes(raw.reviewFilter))EX.reviewFilter=raw.reviewFilter;
+      EX.reviewIdx=Math.max(0,Math.floor(Number(raw.reviewIdx)||0));
+      EX.viewingHistoryId=null;
+    }
   }catch{}
+  if(Array.isArray(INIT_EXAM_HISTORY)&&INIT_EXAM_HISTORY.length){
+    const existingIds=new Set((EX.history||[]).map(h=>h.id));
+    let seeded=false;
+    for(const item of INIT_EXAM_HISTORY){
+      const clean=sanitizeExamSession(item);
+      if(!clean||!clean.result)continue;
+      if(existingIds.has(clean.id)||(EX.deletedHistory&&EX.deletedHistory[String(clean.id)]>0))continue;
+      EX.history.push(clean);
+      existingIds.add(clean.id);
+      seeded=true;
+    }
+    if(seeded){
+      EX.history.sort((a,b)=>(b.endedAt||b.id)-(a.endedAt||a.id));
+      EX.history=EX.history.slice(0,EXAM_HIST_MAX);
+      saveExamState();
+    }
+  }
 }
 
 function saveExamState(){
@@ -2998,12 +3021,14 @@ function renderExamSetup(wrap){
   const histRows=(EX.history||[]).map(h=>{
     const pass=h.result.totalScore>=60;
     const bt=h.result.byType;
+    const timeCell=h.label?`${esc(h.label)} · ${fmtDateTime(h.endedAt)}`:fmtDateTime(h.endedAt);
+    const durCell=h.elapsedSec>0?fmtDur(h.elapsedSec):"-";
     return `<tr>
-      <td>${fmtDateTime(h.endedAt)}</td>
+      <td>${timeCell}</td>
       <td><span class="ex-hist-score ${pass?"ok":"err"}">${h.result.totalScore} / ${h.result.maxScore}</span></td>
       <td>${bt[0].correct}/${bt[1].correct}/${bt[2].correct}</td>
       <td>${h.revealMode==="instant"?"显答":"闭卷"}</td>
-      <td>${fmtDur(h.elapsedSec)}</td>
+      <td>${durCell}</td>
       <td><button type="button" style="padding:4px 8px;font-size:12px" onclick="viewExamHistory(${h.id})">复盘</button> <button type="button" style="padding:4px 8px;font-size:12px" onclick="deleteExamHistory(${h.id})">删除</button></td>
     </tr>`;
   }).join("");
@@ -3013,7 +3038,7 @@ function renderExamSetup(wrap){
       <div class="ex-card-h" style="margin-bottom:8px">
         <div>
           <h2 style="font-size:16px">最近模拟记录</h2>
-          <div class="ex-sub">仅保存在本机浏览器，最多保留最近 ${EXAM_HIST_MAX} 场（三项得分顺序：单选 / 多选 / 判断）。</div>
+          <div class="ex-sub">已接入云同步，在电脑与手机间自动合并，最多保留最近 ${EXAM_HIST_MAX} 场（三项得分顺序：单选 / 多选 / 判断）。</div>
         </div>
       </div>
       <div class="ex-hist-wrap">
@@ -3022,7 +3047,7 @@ function renderExamSetup(wrap){
           <tbody>${histRows}</tbody>
         </table>
       </div>
-      <div class="ex-hist-cards">${(EX.history||[]).map(h=>{const pass=h.result.totalScore>=60;const bt=h.result.byType;return `<div class="ex-hitem"><div class="ex-hitem-top"><span class="ex-hist-score ${pass?"ok":"err"}">${h.result.totalScore} / ${h.result.maxScore} 分</span><span style="font-size:12px;color:var(--ex-ink-3)">${fmtDateTime(h.endedAt)}</span></div><div class="ex-hitem-meta">单/多/判 ${bt[0].correct}/${bt[1].correct}/${bt[2].correct} · ${h.revealMode==="instant"?"选后显答":"闭卷模拟"} · 用时 ${fmtDur(h.elapsedSec)}</div><div class="ex-hitem-acts"><button type="button" onclick="viewExamHistory(${h.id})">复盘</button><button type="button" onclick="deleteExamHistory(${h.id})">删除</button></div></div>`;}).join("")}</div>
+      <div class="ex-hist-cards">${(EX.history||[]).map(h=>{const pass=h.result.totalScore>=60;const bt=h.result.byType;const tc=h.label?`${esc(h.label)} · ${fmtDateTime(h.endedAt)}`:fmtDateTime(h.endedAt);const dc=h.elapsedSec>0?fmtDur(h.elapsedSec):"-";return `<div class="ex-hitem"><div class="ex-hitem-top"><span class="ex-hist-score ${pass?"ok":"err"}">${h.result.totalScore} / ${h.result.maxScore} 分</span><span style="font-size:12px;color:var(--ex-ink-3)">${tc}</span></div><div class="ex-hitem-meta">单/多/判 ${bt[0].correct}/${bt[1].correct}/${bt[2].correct} · ${h.revealMode==="instant"?"选后显答":"闭卷模拟"} · 用时 ${dc}</div><div class="ex-hitem-acts"><button type="button" onclick="viewExamHistory(${h.id})">复盘</button><button type="button" onclick="deleteExamHistory(${h.id})">删除</button></div></div>`;}).join("")}</div>
     </div>`:"";
 
   wrap.innerHTML=`
@@ -3085,7 +3110,7 @@ function renderExamSetup(wrap){
       <div class="ex-field">
         <label class="ex-check">
           <input type="checkbox" ${p.syncOnSubmit?"checked":""} onchange="setExamPref('syncOnSubmit',this.checked)">
-          <span>交卷时同步成绩：将本卷已作答题写入总进度，答错题自动加入错题本（答题过程中不写入、不触发云同步）。</span>
+          <span>交卷时同步成绩：将本卷已作答题写入总进度，答错题自动加入错题本（答题过程中也会随防抖自动同步进度与模拟记录）。</span>
         </label>
       </div>
       <div class="ex-start-bar">
@@ -3281,7 +3306,7 @@ function renderExamResult(wrap){
             <span class="ex-grade ${pass?"pass":"fail"}">${res.grade}</span>
           </div>
           <div class="ex-score-meta">
-            ${isHist?"历史成绩复盘 · ":""}${EXAM_MODE_LABEL[sess.revealMode]} · ${EXAM_STRATEGY_LABEL[sess.strategy]} · 用时 ${fmtDur(sess.elapsedSec)}${sess.autoSubmitted?"（到时自动交卷）":""}
+            ${isHist?"历史成绩复盘 · ":""}${sess.label?esc(sess.label)+" · ":""}${EXAM_MODE_LABEL[sess.revealMode]} · ${EXAM_STRATEGY_LABEL[sess.strategy]} · 用时 ${sess.elapsedSec>0?fmtDur(sess.elapsedSec):"-"}${sess.autoSubmitted?"（到时自动交卷）":""}
           </div>
         </div>
         <span class="ex-spec">${fmtDateTime(sess.endedAt)}</span>
