@@ -246,6 +246,200 @@ body.mode-notes .wrap{max-width:860px}
   .ntopic{break-inside:avoid;box-shadow:none;border-color:#cbd5e1}
   .nwrap.cloze .cl{background:#eef2ff!important;color:#0f172a!important}
 }
+/* Mock Exam Tab */
+:root{
+  --ex-bg:#f6f7fb;
+  --ex-surface:#ffffff;
+  --ex-subtle:#f8fafc;
+  --ex-border:#e5e7eb;
+  --ex-border-strong:#cbd5e1;
+  --ex-ink:#1f2937;
+  --ex-ink-2:#4b5563;
+  --ex-ink-3:#64748b;
+  --ex-accent:#2563eb;
+  --ex-accent-hover:#1d4ed8;
+  --ex-accent-soft:#eff6ff;
+  --ex-accent-line:#bfdbfe;
+  --ex-ok:#166534;
+  --ex-ok-strong:#16a34a;
+  --ex-ok-bg:#f0fdf4;
+  --ex-ok-line:#86efac;
+  --ex-err:#991b1b;
+  --ex-err-strong:#dc2626;
+  --ex-err-bg:#fef2f2;
+  --ex-err-line:#fca5a5;
+  --ex-warn:#92400e;
+  --ex-warn-bg:#fffbeb;
+  --ex-warn-line:#fcd34d;
+  --ex-skip:#475569;
+  --ex-skip-bg:#f1f5f9;
+  --ex-radius:12px;
+  --ex-radius-sm:8px;
+}
+.exwrap{display:none;min-width:0;max-width:100%}
+.exwrap.show{display:block}
+.exwrap button:focus-visible,
+.exwrap [role="button"]:focus-visible,
+.exwrap input:focus-visible,
+.exmodal button:focus-visible,
+.tab:focus-visible,
+.opt:focus-visible,
+.dot:focus-visible{outline:2px solid var(--ex-accent);outline-offset:2px}
+.ex-card{background:var(--ex-surface);border:1px solid var(--ex-border);border-radius:var(--ex-radius);padding:22px;margin-bottom:12px;min-width:0}
+.ex-card-h{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:14px}
+.ex-card-h>div{min-width:0;flex:1}
+.ex-card-h h2{font-size:19px;font-weight:700;color:var(--ex-ink);line-height:1.3;margin:0;overflow-wrap:break-word;min-width:0}
+.ex-sub{font-size:13px;color:var(--ex-ink-3);margin-top:4px;line-height:1.5}
+.ex-spec{display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border-radius:999px;background:var(--ex-accent-soft);color:var(--ex-accent-hover);border:1px solid var(--ex-accent-line);font-size:12px;font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums}
+.ex-resume{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 14px;border-radius:var(--ex-radius-sm);background:var(--ex-accent-soft);border:1px solid var(--ex-accent-line);margin-bottom:16px}
+.ex-resume-info{font-size:13px;color:var(--ex-accent-hover);line-height:1.5;font-variant-numeric:tabular-nums}
+.ex-resume-info strong{font-weight:700}
+.ex-resume-acts{display:flex;gap:8px;flex-wrap:wrap}
+.ex-field{padding-top:14px;margin-top:14px;border-top:1px solid #f1f5f9}
+.ex-field:first-of-type{padding-top:0;margin-top:0;border-top:none}
+.ex-label{font-size:13px;font-weight:700;color:var(--ex-ink);margin-bottom:8px;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.ex-label span{font-size:12px;font-weight:400;color:var(--ex-ink-3)}
+.ex-choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.ex-choices.cols-3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.ex-choice{text-align:left;padding:12px 14px;border:1.5px solid var(--ex-border);border-radius:10px;background:var(--ex-subtle);color:var(--ex-ink);cursor:pointer;display:flex;flex-direction:column;gap:4px;min-width:0;transition:border-color 140ms ease,background-color 140ms ease}
+.ex-choice:hover:not(:disabled){border-color:var(--ex-accent);background:var(--ex-surface)}
+.ex-choice.on{border-color:var(--ex-accent);background:var(--ex-accent-soft);color:var(--ex-accent-hover)}
+.ex-choice-t{font-size:14px;font-weight:700;line-height:1.35}
+.ex-choice-d{font-size:12px;color:var(--ex-ink-2);line-height:1.45;font-weight:400}
+.ex-choice.on .ex-choice-d{color:#1e40af}
+.ex-check{display:flex;align-items:flex-start;gap:9px;font-size:13px;color:var(--ex-ink-2);cursor:pointer;user-select:none;line-height:1.5}
+.ex-check input{margin-top:3px;width:16px;height:16px;accent-color:var(--ex-accent);flex-shrink:0;cursor:pointer}
+.ex-start-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:18px;padding-top:16px;border-top:1px solid #f1f5f9}
+.ex-start-hint{font-size:12.5px;color:var(--ex-ink-3);font-variant-numeric:tabular-nums}
+.ex-primary{background:var(--ex-accent);border-color:var(--ex-accent);color:#fff;font-weight:600;padding:10px 20px;font-size:14px;border-radius:8px;transition:background-color 140ms ease,border-color 140ms ease}
+.ex-primary:hover:not(:disabled){background:var(--ex-accent-hover);border-color:var(--ex-accent-hover);color:#fff}
+.ex-danger{background:var(--ex-err-bg);border-color:var(--ex-err-line);color:var(--ex-err);font-weight:600}
+.ex-danger:hover:not(:disabled){background:#fee2e2;border-color:var(--ex-err-strong);color:var(--ex-err)}
+.ex-hist-table{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}
+.ex-hist-wrap{width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch}
+.ex-hist-table th{text-align:left;font-size:12px;font-weight:600;color:var(--ex-ink-3);padding:8px 8px;border-bottom:1px solid var(--ex-border);white-space:nowrap}
+.ex-hist-table td{padding:9px 8px;border-bottom:1px solid #f1f5f9;color:var(--ex-ink);vertical-align:middle;white-space:nowrap}
+.ex-hist-table tr:last-child td{border-bottom:none}
+.ex-hist-score{font-weight:700;font-size:14px}
+.ex-hist-score.ok{color:var(--ex-ok)}
+.ex-hist-score.err{color:var(--ex-err)}
+.ex-hist-cards{display:none}
+.ex-toolbar{background:var(--ex-surface);border:1px solid var(--ex-border);border-radius:var(--ex-radius);padding:10px 14px;margin-bottom:12px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.ex-tmeta{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:13px;color:var(--ex-ink-2);font-variant-numeric:tabular-nums}
+.ex-badge{display:inline-flex;align-items:center;padding:3px 8px;border-radius:6px;font-size:12px;font-weight:600;background:var(--ex-accent-soft);color:var(--ex-accent-hover);white-space:nowrap}
+.ex-badge.instant{background:var(--ex-warn-bg);color:var(--ex-warn)}
+.ex-badge.paused{background:var(--ex-skip-bg);color:var(--ex-skip)}
+.ex-timer{font-weight:700;color:var(--ex-ink);padding:3px 8px;border-radius:6px;background:var(--ex-skip-bg);font-variant-numeric:tabular-nums;white-space:nowrap}
+.ex-timer.warn{background:var(--ex-warn-bg);color:var(--ex-warn)}
+.ex-timer.danger{background:var(--ex-err-bg);color:var(--ex-err)}
+.ex-tacts{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.ex-progress{height:4px;background:#e2e8f0;border-radius:999px;overflow:hidden;margin-bottom:12px}
+.ex-progress-fill{height:100%;background:var(--ex-accent);transform-origin:left center;transition:transform 180ms ease}
+.ex-pause-note{padding:9px 12px;border-radius:8px;background:var(--ex-warn-bg);border:1px solid var(--ex-warn-line);color:var(--ex-warn);font-size:13px;margin-bottom:12px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.ex-opts-hint{font-size:12px;color:var(--ex-ink-3);margin-bottom:10px}
+.ex-sheet{background:var(--ex-surface);border:1px solid var(--ex-border);border-radius:var(--ex-radius);padding:14px 16px}
+.ex-sheet-h{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.ex-sheet-title{font-size:13px;font-weight:700;color:var(--ex-ink)}
+.ex-legend{display:flex;gap:10px;flex-wrap:wrap;font-size:12px;color:var(--ex-ink-3)}
+.ex-legend span{display:inline-flex;align-items:center;gap:4px}
+.ex-legend i{width:9px;height:9px;border-radius:2px;display:inline-block;border:1px solid var(--ex-border-strong);background:#fff}
+.ex-legend i.ans{background:var(--ex-accent-soft);border-color:#93c5fd}
+.ex-legend i.ok{background:#dcfce7;border-color:var(--ex-ok-line)}
+.ex-legend i.err{background:#fee2e2;border-color:var(--ex-err-line)}
+.ex-legend i.flag{background:#fff;box-shadow:inset 0 -3px 0 #f59e0b}
+.ex-sec-group{margin-top:12px;padding-top:12px;border-top:1px solid #f1f5f9}
+.ex-sec-group:first-of-type{margin-top:0;padding-top:0;border-top:none}
+.ex-sec-h{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--ex-ink-2);font-weight:600;margin-bottom:7px;font-variant-numeric:tabular-nums}
+.ex-grid{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:5px}
+.ex-dot{height:30px;padding:0;font-size:12px;border-radius:6px;display:flex;align-items:center;justify-content:center;border:1px solid var(--ex-border);background:#fff;color:var(--ex-ink-2);font-variant-numeric:tabular-nums;transition:border-color 120ms ease,background-color 120ms ease,color 120ms ease}
+.ex-dot:hover:not(:disabled){border-color:var(--ex-accent);color:var(--ex-accent)}
+.ex-dot.ans{background:var(--ex-accent-soft);border-color:#93c5fd;color:var(--ex-accent-hover);font-weight:600}
+.ex-dot.ok{background:#dcfce7;border-color:var(--ex-ok-line);color:var(--ex-ok);font-weight:600}
+.ex-dot.err{background:#fee2e2;border-color:var(--ex-err-line);color:var(--ex-err);font-weight:600}
+.ex-dot.blank{background:var(--ex-skip-bg);border-color:var(--ex-border-strong);color:var(--ex-skip)}
+.ex-dot.flag{box-shadow:inset 0 -3px 0 #f59e0b}
+.ex-dot.cur{border-color:var(--ex-accent);outline:2px solid var(--ex-accent);outline-offset:-1px;font-weight:700;position:relative;z-index:1}
+.ex-dot.cur:not(.ok):not(.err):not(.ans){color:var(--ex-accent-hover)}
+.ex-score-hero{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap;padding-bottom:16px;border-bottom:1px solid #f1f5f9}
+.ex-score-big{display:flex;align-items:baseline;gap:8px;font-variant-numeric:tabular-nums}
+.ex-score-num{font-size:42px;font-weight:800;line-height:1;letter-spacing:-0.02em;color:var(--ex-ink)}
+.ex-score-num.pass{color:var(--ex-ok)}
+.ex-score-num.fail{color:var(--ex-err)}
+.ex-score-den{font-size:16px;font-weight:600;color:var(--ex-ink-3)}
+.ex-grade{display:inline-flex;align-items:center;padding:3px 10px;border-radius:999px;font-size:12px;font-weight:700;margin-left:6px;vertical-align:middle}
+.ex-grade.pass{background:var(--ex-ok-bg);color:var(--ex-ok);border:1px solid var(--ex-ok-line)}
+.ex-grade.fail{background:var(--ex-err-bg);color:var(--ex-err);border:1px solid var(--ex-err-line)}
+.ex-score-meta{font-size:13px;color:var(--ex-ink-2);margin-top:6px;line-height:1.55;font-variant-numeric:tabular-nums}
+.ex-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:14px 0}
+.ex-kpi{background:var(--ex-subtle);border-radius:10px;padding:10px 12px;min-width:0}
+.ex-kpi-v{font-size:20px;font-weight:700;line-height:1.2;color:var(--ex-ink);font-variant-numeric:tabular-nums}
+.ex-kpi-v.ok{color:var(--ex-ok)}
+.ex-kpi-v.err{color:var(--ex-err)}
+.ex-kpi-v.skip{color:var(--ex-skip)}
+.ex-kpi-l{font-size:12px;color:var(--ex-ink-3);margin-top:3px}
+.ex-breakdowns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;padding-top:14px;border-top:1px solid #f1f5f9}
+.ex-bd-t{font-size:13px;font-weight:700;color:var(--ex-ink);margin-bottom:10px}
+.ex-brow{margin-bottom:10px}
+.ex-brow:last-child{margin-bottom:0}
+.ex-brow-h{display:flex;justify-content:space-between;gap:8px;font-size:12.5px;color:var(--ex-ink-2);margin-bottom:4px;font-variant-numeric:tabular-nums}
+.ex-brow-h strong{color:var(--ex-ink);font-weight:700;white-space:nowrap}
+.ex-bar{height:8px;border-radius:999px;background:#e2e8f0;overflow:hidden}
+.ex-bar-fill{height:100%;border-radius:999px;background:var(--ex-accent)}
+.ex-bar-fill.ok{background:var(--ex-ok-strong)}
+.ex-bar-fill.warn{background:#d97706}
+.ex-bar-fill.err{background:var(--ex-err-strong)}
+.ex-diag-line{font-size:12.5px;color:var(--ex-ink-2);margin-top:12px;padding-top:12px;border-top:1px solid #f1f5f9;line-height:1.6;font-variant-numeric:tabular-nums}
+.ex-result-acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px;padding-top:14px;border-top:1px solid #f1f5f9;align-items:center}
+.ex-filter-bar{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
+.ex-fchip{font-size:12.5px;padding:6px 11px;border-radius:999px;border:1px solid var(--ex-border-strong);background:#fff;color:var(--ex-ink-2);font-variant-numeric:tabular-nums}
+.ex-fchip.on{background:var(--ex-accent);border-color:var(--ex-accent);color:#fff;font-weight:600}
+.ex-mgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0}
+.ex-mstat{background:var(--ex-subtle);border-radius:8px;padding:9px 10px;text-align:center;font-variant-numeric:tabular-nums}
+.ex-mstat-v{font-size:18px;font-weight:700;color:var(--ex-ink)}
+.ex-mstat-v.warn{color:var(--ex-warn)}
+.ex-mstat-l{font-size:12px;color:var(--ex-ink-3);margin-top:2px}
+.ex-mtable{width:100%;border-collapse:collapse;font-size:13px;margin:8px 0 4px;font-variant-numeric:tabular-nums}
+.ex-mtable th,.ex-mtable td{padding:7px 8px;border-bottom:1px solid #f1f5f9;text-align:center}
+.ex-mtable th:first-child,.ex-mtable td:first-child{text-align:left}
+.ex-mtable tr:last-child td{border-bottom:none}
+.ex-empty{padding:24px 12px;text-align:center;color:var(--ex-ink-3);font-size:13.5px}
+.ex-blank-tag{background:var(--ex-skip-bg);color:var(--ex-skip)}
+.ex-ok-tag{background:var(--ex-ok-bg);color:var(--ex-ok)}
+.ex-err-tag{background:var(--ex-err-bg);color:var(--ex-err)}
+.ex-btn-sm{padding:4px 8px;font-size:12px}
+.ex-btn-md{padding:7px 14px;font-size:13px}
+.ex-meta-count{font-size:12.5px;color:var(--ex-ink-3);font-variant-numeric:tabular-nums}
+@media (max-width:620px){
+  .ex-choices,.ex-choices.cols-3{grid-template-columns:1fr}
+  .ex-breakdowns{grid-template-columns:1fr}
+  .ex-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .ex-grid{grid-template-columns:repeat(8,minmax(0,1fr))}
+}
+@media (max-width:560px){
+  .ex-card{padding:16px 14px}
+  .ex-sheet{padding:12px}
+  .ex-grid{grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+  .ex-dot{height:34px;font-size:13px}
+  .ex-score-num{font-size:36px}
+  .ex-toolbar{padding:10px 12px}
+  .ex-tacts{width:100%}
+  .ex-tacts button{flex:1}
+  .ex-resume-acts{width:100%}
+  .ex-resume-acts button{flex:1}
+  .ex-start-bar button{width:100%}
+  .ex-card-h{flex-wrap:wrap}
+  .ex-result-acts button{flex:1 1 auto;white-space:nowrap}
+  .ex-hist-wrap{display:none}
+  .ex-hist-cards{display:flex;flex-direction:column;gap:8px}
+  .ex-hitem{padding:10px 12px;border-radius:10px;background:var(--ex-subtle);border:1px solid var(--ex-border);display:flex;flex-direction:column;gap:6px;font-variant-numeric:tabular-nums}
+  .ex-hitem-top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+  .ex-hitem-meta{font-size:12px;color:var(--ex-ink-2);line-height:1.45}
+  .ex-hitem-acts{display:flex;gap:6px}
+  .ex-hitem-acts button{flex:1;padding:6px 10px;font-size:12px}
+}
+@media (prefers-reduced-motion: reduce){
+  .ex-choice,.ex-progress-fill,.ex-dot,.ex-primary{transition:none}
+}
 </style>
 </head>
 <body>
@@ -255,6 +449,7 @@ body.mode-notes .wrap{max-width:860px}
       <div class="tabs">
         <button class="tab" id="tabTest" onclick="setTab('test')">自测</button>
         <button class="tab" id="tabWrong" onclick="setTab('wrong')">错题</button>
+        <button class="tab" id="tabExam" onclick="setTab('exam')">模拟</button>
         <button class="tab" id="tabNotes" onclick="setTab('notes')">复盘</button>
       </div>
       <button class="sbtn" id="syncBtn" onclick="openSyncModal()"><span class="sdot"></span><span id="syncTxt">云同步</span></button>
@@ -265,6 +460,7 @@ body.mode-notes .wrap{max-width:860px}
   <div class="card" id="card"></div>
   <div id="gridWrap"></div>
   <div id="notesWrap" class="nwrap"></div>
+  <div id="examWrap" class="exwrap"></div>
 </div>
 
 <div class="mask" id="syncModal" onclick="if(event.target===this)closeSyncModal()">
@@ -303,6 +499,17 @@ body.mode-notes .wrap{max-width:860px}
         <button onclick="importLocalJson()">导入并合并</button>
       </div>
     </div>
+  </div>
+</div>
+
+<div class="mask" id="examModal" onclick="if(event.target===this)closeExamModal()">
+  <div class="modal exmodal" role="dialog" aria-modal="true" aria-labelledby="examModalTitle">
+    <div class="mhead">
+      <h3 id="examModalTitle">确认操作</h3>
+      <button class="mclose" onclick="closeExamModal()" aria-label="关闭">&times;</button>
+    </div>
+    <div id="examModalBody"></div>
+    <div class="macts" id="examModalActs"></div>
   </div>
 </div>
 
@@ -1488,12 +1695,15 @@ function confirmMulti(id){
 
 function setTab(tab){
   clearAuto();
+  if(S.tab==="exam"&&tab!=="exam"){flushExamElapsed();stopExamTimer();saveExamState();}
   S.tab=tab;
-  if(tab!=="notes"){
+  if(tab!=="notes"&&tab!=="exam"){
     const list=curList();
     if(curIdx()>=list.length)setCurIdx(Math.max(0,list.length-1),false);
   }
-  save();render();
+  save();
+  if(tab==="exam")examMountedTab=false;
+  render();
 }
 
 function toggleFullBank(){
@@ -1698,6 +1908,7 @@ function filterNotes(){
 function jumpToCode(code){
   if(!QMAP[code])return;
   clearAuto();
+  if(S.tab==="exam"){flushExamElapsed();stopExamTimer();saveExamState();}
   const wi=S.wrongIds.indexOf(code);
   if(wi>=0){
     S.tab="wrong";
@@ -1723,16 +1934,1095 @@ function jumpToCode(code){
   }
 }
 
+// --- Mock Exam Engine (60 Single + 20 Multi + 20 Judge) ---
+const EXAM_KEY="mil_mock_exam_v1";
+const EXAM_QUOTAS=[60,20,20];
+const EXAM_TOTAL=100;
+const EXAM_HIST_MAX=10;
+const EXAM_STRATEGY_LABEL={random:"全库随机",fresh:"未做优先",wrong:"错题加权"};
+const EXAM_MODE_LABEL={blind:"不显示答案（闭卷）",instant:"选后显示答案"};
+
+let examTimerId=null;
+let examTickAt=0;
+let examPaused=false;
+let examSheetOpen=true;
+let examModalAction=null;
+let examMountedTab=false;
+
+function defaultExamPrefs(){
+  return {revealMode:"blind",strategy:"random",timeLimitMin:0,syncOnSubmit:true};
+}
+
+let EX={
+  phase:"setup",
+  prefs:defaultExamPrefs(),
+  session:null,
+  reviewFilter:"all",
+  reviewIdx:0,
+  history:[],
+  viewingHistoryId:null
+};
+
+function sanitizeExamSession(raw){
+  if(!raw||typeof raw!=="object"||!Array.isArray(raw.list))return null;
+  const list=raw.list.filter(id=>!!QMAP[id]);
+  if(!list.length)return null;
+  const ans={};
+  if(raw.ans&&typeof raw.ans==="object"){
+    for(const id in raw.ans){
+      if(!QMAP[id])continue;
+      const r=raw.ans[id];
+      if(r&&typeof r==="object"){
+        ans[id]={v:String(r.v||""),done:!!r.done,t:Number(r.t)||0};
+      }
+    }
+  }
+  const flags={};
+  if(raw.flags&&typeof raw.flags==="object"){
+    for(const id in raw.flags)if(QMAP[id]&&raw.flags[id])flags[id]=1;
+  }
+  const timeLimitMin=[0,60,90].includes(Number(raw.timeLimitMin))?Number(raw.timeLimitMin):0;
+  return {
+    id:Number(raw.id)||Date.now(),
+    startedAt:Number(raw.startedAt)||Date.now(),
+    endedAt:Number(raw.endedAt)||0,
+    elapsedSec:Math.max(0,Math.floor(Number(raw.elapsedSec)||0)),
+    timeLimitMin,
+    autoSubmitted:!!raw.autoSubmitted,
+    revealMode:raw.revealMode==="instant"?"instant":"blind",
+    strategy:["random","fresh","wrong"].includes(raw.strategy)?raw.strategy:"random",
+    syncOnSubmit:raw.syncOnSubmit!==false,
+    syncedToBook:!!raw.syncedToBook,
+    syncedWrongCount:Math.max(0,Number(raw.syncedWrongCount)||0),
+    list,
+    ans,
+    flags,
+    idx:Math.min(Math.max(0,Math.floor(Number(raw.idx)||0)),list.length-1),
+    result:raw.result&&typeof raw.result==="object"?raw.result:null
+  };
+}
+
+function loadExamState(){
+  try{
+    const raw=JSON.parse(localStorage.getItem(EXAM_KEY)||"null");
+    if(!raw||typeof raw!=="object")return;
+    const p=raw.prefs||{};
+    EX.prefs={
+      revealMode:p.revealMode==="instant"?"instant":"blind",
+      strategy:["random","fresh","wrong"].includes(p.strategy)?p.strategy:"random",
+      timeLimitMin:[0,60,90].includes(Number(p.timeLimitMin))?Number(p.timeLimitMin):0,
+      syncOnSubmit:p.syncOnSubmit!==false
+    };
+    EX.session=sanitizeExamSession(raw.session);
+    EX.history=Array.isArray(raw.history)?raw.history.map(sanitizeExamSession).filter(h=>h&&h.result).slice(0,EXAM_HIST_MAX):[];
+    if(raw.phase==="active"&&EX.session&&!EX.session.result)EX.phase="active";
+    else if(raw.phase==="result"&&EX.session&&EX.session.result)EX.phase="result";
+    else EX.phase="setup";
+    if(["all","wrong","blank","flag"].includes(raw.reviewFilter))EX.reviewFilter=raw.reviewFilter;
+    EX.reviewIdx=Math.max(0,Math.floor(Number(raw.reviewIdx)||0));
+    EX.viewingHistoryId=null;
+  }catch{}
+}
+
+function saveExamState(){
+  try{
+    localStorage.setItem(EXAM_KEY,JSON.stringify({
+      phase:EX.viewingHistoryId?"setup":EX.phase,
+      prefs:EX.prefs,
+      session:EX.session,
+      reviewFilter:EX.reviewFilter,
+      reviewIdx:EX.reviewIdx,
+      history:(EX.history||[]).slice(0,EXAM_HIST_MAX)
+    }));
+  }catch{}
+}
+
+function fmtDur(sec){
+  const s=Math.max(0,Math.floor(sec||0));
+  const h=Math.floor(s/3600);
+  const m=Math.floor((s%3600)/60);
+  const r=s%60;
+  const pad=n=>String(n).padStart(2,"0");
+  return h>0?`${pad(h)}:${pad(m)}:${pad(r)}`:`${pad(m)}:${pad(r)}`;
+}
+
+function fmtDateTime(ts){
+  if(!ts)return"-";
+  const d=new Date(ts);
+  const pad=n=>String(n).padStart(2,"0");
+  return `${d.getMonth()+1}/${d.getDate()} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
+function stopExamTimer(){
+  if(examTimerId){
+    clearInterval(examTimerId);
+    examTimerId=null;
+  }
+  examTickAt=0;
+}
+
+function flushExamElapsed(){
+  if(!examTickAt||examPaused||EX.phase!=="active"||!EX.session||EX.session.result)return;
+  const now=Date.now();
+  const delta=Math.floor((now-examTickAt)/1000);
+  if(delta>0){
+    EX.session.elapsedSec+=delta;
+    examTickAt+=delta*1000;
+  }
+}
+
+function updateExamTimerUI(){
+  const el=document.getElementById("exTimer");
+  const sess=EX.session;
+  if(!el||!sess)return;
+  if(sess.timeLimitMin>0){
+    const remain=sess.timeLimitMin*60-sess.elapsedSec;
+    el.textContent="剩余 "+fmtDur(Math.max(0,remain));
+    el.className="ex-timer"+(remain<=60?" danger":remain<=300?" warn":"");
+  }else{
+    el.textContent="用时 "+fmtDur(sess.elapsedSec);
+    el.className="ex-timer";
+  }
+}
+
+function syncExamTimer(){
+  const shouldRun=S.tab==="exam"&&EX.phase==="active"&&!!EX.session&&!EX.session.result&&!examPaused&&!(typeof document!=="undefined"&&document.hidden);
+  if(!shouldRun){
+    flushExamElapsed();
+    stopExamTimer();
+    return;
+  }
+  if(examTimerId)return;
+  examTickAt=Date.now();
+  examTimerId=setInterval(()=>{
+    if(S.tab!=="exam"||EX.phase!=="active"||!EX.session||EX.session.result||examPaused||document.hidden){
+      stopExamTimer();
+      return;
+    }
+    flushExamElapsed();
+    updateExamTimerUI();
+    if(EX.session.elapsedSec%5===0)saveExamState();
+    if(EX.session.timeLimitMin>0&&EX.session.elapsedSec>=EX.session.timeLimitMin*60){
+      stopExamTimer();
+      submitExam(true);
+    }
+  },1000);
+}
+
+function toggleExamPause(){
+  if(EX.phase!=="active"||!EX.session||EX.session.result)return;
+  if(!examPaused){
+    flushExamElapsed();
+    examPaused=true;
+    stopExamTimer();
+    saveExamState();
+  }else{
+    examPaused=false;
+    syncExamTimer();
+  }
+  renderExam();
+}
+
+function drawExamIds(strategy){
+  const picked=[];
+  for(let t=0;t<3;t++){
+    const quota=EXAM_QUOTAS[t];
+    const all=[];
+    const fresh=[];
+    const weak=[];
+    Q.forEach(q=>{
+      if(q[1]!==t)return;
+      const id=q[2];
+      all.push(id);
+      if(!S.history[id]?.done)fresh.push(id);
+      if(S.errState[id]?.on||S.hesState[id]?.on)weak.push(id);
+    });
+    const used=new Set();
+    const take=[];
+    const pushFrom=(pool,limit)=>{
+      for(const id of shufArr(pool)){
+        if(take.length>=limit)break;
+        if(!used.has(id)){used.add(id);take.push(id);}
+      }
+    };
+    if(strategy==="fresh"){
+      pushFrom(fresh,quota);
+      pushFrom(all,quota);
+    }else if(strategy==="wrong"){
+      pushFrom(weak,Math.ceil(quota*0.5));
+      pushFrom(fresh,quota);
+      pushFrom(all,quota);
+    }else{
+      pushFrom(all,quota);
+    }
+    picked.push(...take.slice(0,quota));
+  }
+  return picked;
+}
+
+function setExamPref(key,val){
+  if(key==="revealMode"&&(val==="blind"||val==="instant"))EX.prefs.revealMode=val;
+  else if(key==="strategy"&&["random","fresh","wrong"].includes(val))EX.prefs.strategy=val;
+  else if(key==="timeLimitMin"&&[0,60,90].includes(Number(val)))EX.prefs.timeLimitMin=Number(val);
+  else if(key==="syncOnSubmit")EX.prefs.syncOnSubmit=!!val;
+  saveExamState();
+  renderExam();
+}
+
+function hasActiveExamWork(){
+  return !!(EX.session&&!EX.session.result&&(Object.keys(EX.session.ans||{}).some(id=>!!(EX.session.ans[id]?.v))||EX.session.elapsedSec>0));
+}
+
+function requestStartExam(){
+  if(hasActiveExamWork()){
+    openExamModal(
+      "重新抽卷开考？",
+      `<div class="mstat warn">当前有一场未交卷的模拟考试（已答 ${countExamAnswered(EX.session)} / ${EX.session.list.length} 题）。重新抽卷将覆盖当前未交卷进度。</div>`,
+      `<button onclick="closeExamModal()">继续原卷</button><button class="ex-primary" onclick="confirmExamModal()">确认重抽并开考</button>`,
+      ()=>startNewExam()
+    );
+    return;
+  }
+  startNewExam();
+}
+
+function startNewExam(){
+  stopExamTimer();
+  examPaused=false;
+  examSheetOpen=true;
+  const ts=Date.now();
+  const list=drawExamIds(EX.prefs.strategy);
+  EX.session={
+    id:ts,
+    startedAt:ts,
+    endedAt:0,
+    elapsedSec:0,
+    timeLimitMin:EX.prefs.timeLimitMin,
+    autoSubmitted:false,
+    revealMode:EX.prefs.revealMode,
+    strategy:EX.prefs.strategy,
+    syncOnSubmit:EX.prefs.syncOnSubmit,
+    syncedToBook:false,
+    syncedWrongCount:0,
+    list,
+    ans:{},
+    flags:{},
+    idx:0,
+    result:null
+  };
+  EX.viewingHistoryId=null;
+  EX.phase="active";
+  EX.reviewFilter="all";
+  EX.reviewIdx=0;
+  saveExamState();
+  renderExam();
+  syncExamTimer();
+  if(typeof window!=="undefined"&&window.scrollTo)window.scrollTo(0,0);
+}
+
+function resumeExam(){
+  if(!EX.session||EX.session.result)return;
+  EX.viewingHistoryId=null;
+  EX.phase="active";
+  examPaused=false;
+  saveExamState();
+  renderExam();
+  syncExamTimer();
+  if(typeof window!=="undefined"&&window.scrollTo)window.scrollTo(0,0);
+}
+
+function backToExamSetup(){
+  flushExamElapsed();
+  stopExamTimer();
+  EX.viewingHistoryId=null;
+  EX.phase="setup";
+  saveExamState();
+  renderExam();
+  if(typeof window!=="undefined"&&window.scrollTo)window.scrollTo(0,0);
+}
+
+function countExamAnswered(sess){
+  if(!sess)return 0;
+  let n=0;
+  for(const id of sess.list)if(sess.ans[id]?.v)n++;
+  return n;
+}
+
+function countExamByType(sess){
+  const stats=[0,1,2].map(()=>({total:0,ans:0,flag:0,firstBlank:-1}));
+  if(!sess)return stats;
+  sess.list.forEach((id,i)=>{
+    const t=QMAP[id][1];
+    stats[t].total++;
+    if(sess.ans[id]?.v)stats[t].ans++;
+    else if(stats[t].firstBlank<0)stats[t].firstBlank=i;
+    if(sess.flags[id])stats[t].flag++;
+  });
+  return stats;
+}
+
+function examPick(id,val){
+  if(EX.phase!=="active"||!EX.session||EX.session.result)return;
+  if(examPaused){examPaused=false;syncExamTimer();}
+  const sess=EX.session;
+  const q=QMAP[id];
+  if(!q)return;
+  const t=q[1];
+  const r=sess.ans[id]||{v:"",done:false,t:0};
+  if(sess.revealMode==="instant"&&r.done)return;
+  const ts=Date.now();
+  if(t===1){
+    const s=new Set(r.v?r.v.split(""):[]);
+    s.has(val)?s.delete(val):s.add(val);
+    const nv=[...s].sort().join("");
+    if(nv)sess.ans[id]={v:nv,done:false,t:ts};
+    else delete sess.ans[id];
+  }else if(sess.revealMode==="blind"){
+    if(r.v===val)delete sess.ans[id];
+    else sess.ans[id]={v:val,done:false,t:ts};
+  }else{
+    sess.ans[id]={v:val,done:true,t:ts};
+  }
+  saveExamState();
+  renderExam();
+}
+
+function examConfirmMulti(id){
+  if(EX.phase!=="active"||!EX.session||EX.session.result)return;
+  if(examPaused){examPaused=false;syncExamTimer();}
+  const sess=EX.session;
+  const r=sess.ans[id];
+  if(!r||!r.v||r.done)return;
+  r.done=true;
+  r.t=Date.now();
+  saveExamState();
+  renderExam();
+}
+
+function examToggleFlag(id){
+  if(EX.phase!=="active"||!EX.session||EX.session.result)return;
+  const sess=EX.session;
+  if(sess.flags[id])delete sess.flags[id];
+  else sess.flags[id]=1;
+  saveExamState();
+  renderExam();
+}
+
+function examGo(n){
+  if(EX.phase!=="active"||!EX.session)return;
+  const len=EX.session.list.length;
+  if(n<0||n>=len)return;
+  EX.session.idx=n;
+  saveExamState();
+  renderExam();
+}
+
+function examNextBlank(){
+  if(EX.phase!=="active"||!EX.session)return;
+  const list=EX.session.list,len=list.length,start=EX.session.idx;
+  for(let k=1;k<=len;k++){
+    const i=(start+k)%len;
+    if(!EX.session.ans[list[i]]?.v){
+      examGo(i);
+      return;
+    }
+  }
+  showToast("全部 100 题均已作答，可以交卷判分");
+}
+
+function toggleExamSheet(){
+  examSheetOpen=!examSheetOpen;
+  renderExam();
+}
+
+function openExamModal(title,bodyHtml,actsHtml,onConfirm){
+  const m=document.getElementById("examModal");
+  if(!m)return;
+  document.getElementById("examModalTitle").textContent=title;
+  document.getElementById("examModalBody").innerHTML=bodyHtml;
+  document.getElementById("examModalActs").innerHTML=actsHtml;
+  examModalAction=typeof onConfirm==="function"?onConfirm:null;
+  m.className="mask show";
+}
+
+function closeExamModal(){
+  const m=document.getElementById("examModal");
+  if(m)m.className="mask";
+  examModalAction=null;
+}
+
+function confirmExamModal(){
+  const fn=examModalAction;
+  closeExamModal();
+  if(fn)fn();
+}
+
+function jumpFirstBlankFromModal(){
+  const sess=EX.session;
+  closeExamModal();
+  if(!sess)return;
+  const i=sess.list.findIndex(id=>!sess.ans[id]?.v);
+  if(i>=0)examGo(i);
+}
+
+function requestSubmitExam(){
+  if(EX.phase!=="active"||!EX.session||EX.session.result)return;
+  flushExamElapsed();
+  const sess=EX.session;
+  const byType=countExamByType(sess);
+  const answered=byType.reduce((s,x)=>s+x.ans,0);
+  const total=sess.list.length;
+  const blank=total-answered;
+  const flagCnt=Object.keys(sess.flags||{}).length;
+  const rows=[0,1,2].map(t=>`<tr><td>${T[t]}</td><td>${byType[t].ans} / ${byType[t].total}</td><td>${byType[t].total-byType[t].ans}</td><td>${byType[t].flag}</td></tr>`).join("");
+  const tip=blank>0
+    ?`<div class="mstat warn">还有 <b>${blank}</b> 题未作答，交卷后未答题按 0 分计入总分。</div>`
+    :`<div class="mstat ok">100 题已全部作答，可以统一交卷判分。</div>`;
+  const syncNote=`<div class="mhint" style="margin-top:8px">${sess.syncOnSubmit?"交卷后将把本卷已作答题写入总进度，答错题加入错题本。":"当前未勾选同步，交卷后仅在本页生成成绩单，不影响错题本。"}</div>`;
+  openExamModal(
+    "确认交卷并统一判分",
+    `${tip}
+     <div class="ex-mgrid">
+       <div class="ex-mstat"><div class="ex-mstat-v">${answered}</div><div class="ex-mstat-l">已作答</div></div>
+       <div class="ex-mstat"><div class="ex-mstat-v${blank>0?" warn":""}">${blank}</div><div class="ex-mstat-l">未作答</div></div>
+       <div class="ex-mstat"><div class="ex-mstat-v">${flagCnt}</div><div class="ex-mstat-l">已标记</div></div>
+     </div>
+     <table class="ex-mtable"><thead><tr><th>题型</th><th>已答</th><th>未答</th><th>标记</th></tr></thead><tbody>${rows}</tbody></table>
+     ${syncNote}`,
+    `${blank>0?'<button onclick="jumpFirstBlankFromModal()">定位未答题</button>':'<button onclick="closeExamModal()">再检查一下</button>'}
+     <button class="ex-primary" onclick="confirmExamModal()">确认交卷判分</button>`,
+    ()=>submitExam(false)
+  );
+}
+
+function gradeExamSession(sess){
+  const byType=[0,1,2].map(()=>({total:0,answered:0,correct:0,wrong:0,blank:0}));
+  const bySec=[0,1,2].map(()=>({total:0,answered:0,correct:0,wrong:0,blank:0}));
+  const multiErr={extraOnly:0,missOnly:0,mixed:0};
+  const judgeErr={pickedTrue:0,pickedFalse:0};
+  let correct=0,wrong=0,blank=0,answered=0;
+  for(const id of sess.list){
+    const q=QMAP[id];
+    if(!q)continue;
+    const t=q[1],sec=q[0];
+    const r=sess.ans[id];
+    const v=r&&r.v?String(r.v).trim():"";
+    byType[t].total++;
+    bySec[sec].total++;
+    if(!v){
+      blank++;
+      byType[t].blank++;
+      bySec[sec].blank++;
+      continue;
+    }
+    if(r)r.done=true;
+    answered++;
+    byType[t].answered++;
+    bySec[sec].answered++;
+    if(isOk(id,v)){
+      correct++;
+      byType[t].correct++;
+      bySec[sec].correct++;
+    }else{
+      wrong++;
+      byType[t].wrong++;
+      bySec[sec].wrong++;
+      if(t===1){
+        const cSet=new Set(q[5].split(""));
+        const uSet=new Set(v.split(""));
+        let hasExtra=false,hasMiss=false;
+        for(const x of uSet)if(!cSet.has(x))hasExtra=true;
+        for(const x of cSet)if(!uSet.has(x))hasMiss=true;
+        if(hasExtra&&!hasMiss)multiErr.extraOnly++;
+        else if(!hasExtra&&hasMiss)multiErr.missOnly++;
+        else multiErr.mixed++;
+      }else if(t===2){
+        if(v==="对"&&q[5]==="错")judgeErr.pickedTrue++;
+        else if(v==="错"&&q[5]==="对")judgeErr.pickedFalse++;
+      }
+    }
+  }
+  const maxScore=sess.list.length;
+  const grade=correct>=90?"优秀":correct>=80?"良好":correct>=60?"及格":"待加强";
+  return {totalScore:correct,maxScore,answered,correct,wrong,blank,byType,bySec,multiErr,judgeErr,grade};
+}
+
+function syncExamToBook(sess,silent=false){
+  if(!sess||!sess.result||sess.syncedToBook)return 0;
+  const ts=nowTs();
+  let wrongCnt=0,written=0;
+  for(const id of sess.list){
+    if(!QMAP[id])continue;
+    const v=sess.ans[id]?.v?String(sess.ans[id].v).trim():"";
+    if(!v)continue;
+    S.history[id]={v,done:true,t:ts};
+    written++;
+    if(!isOk(id,v)){
+      S.errState[id]={on:true,t:ts};
+      wrongCnt++;
+    }
+  }
+  if(written>0){
+    rebuildDerived();
+    save();
+    markDirty(PUSH_DEBOUNCE_MS);
+  }
+  sess.syncedToBook=true;
+  sess.syncedWrongCount=wrongCnt;
+  if(EX.session&&EX.session.id===sess.id){EX.session.syncedToBook=true;EX.session.syncedWrongCount=wrongCnt;}
+  const hi=(EX.history||[]).find(h=>h.id===sess.id);
+  if(hi){hi.syncedToBook=true;hi.syncedWrongCount=wrongCnt;}
+  saveExamState();
+  if(!silent)showToast(`已更新 ${written} 题进度，${wrongCnt} 道错题已加入错题本`);
+  return wrongCnt;
+}
+
+function manualSyncExamResult(){
+  const sess=getActiveResultSession();
+  if(!sess||sess.syncedToBook)return;
+  syncExamToBook(sess,false);
+  renderExam();
+}
+
+function submitExam(autoSubmitted=false){
+  if(EX.phase!=="active"||!EX.session||EX.session.result)return;
+  flushExamElapsed();
+  stopExamTimer();
+  examPaused=false;
+  const sess=EX.session;
+  if(autoSubmitted&&sess.timeLimitMin>0)sess.elapsedSec=sess.timeLimitMin*60;
+  sess.autoSubmitted=!!autoSubmitted;
+  sess.endedAt=Date.now();
+  sess.result=gradeExamSession(sess);
+  if(sess.syncOnSubmit)syncExamToBook(sess,true);
+  const snapshot=JSON.parse(JSON.stringify(sess));
+  EX.history=[snapshot,...(EX.history||[]).filter(h=>h.id!==sess.id)].slice(0,EXAM_HIST_MAX);
+  EX.viewingHistoryId=null;
+  EX.phase="result";
+  EX.reviewFilter=sess.result.wrong>0?"wrong":sess.result.blank>0?"blank":"all";
+  EX.reviewIdx=0;
+  examMountedTab=false;
+  saveExamState();
+  render();
+  if(autoSubmitted)showToast("时间到，已自动交卷并完成统一判分");
+  else showToast(`交卷完成，得分 ${sess.result.totalScore} / ${sess.result.maxScore}`);
+  if(typeof window!=="undefined"&&window.scrollTo)window.scrollTo(0,0);
+}
+
+function getActiveResultSession(){
+  if(EX.viewingHistoryId){
+    return (EX.history||[]).find(h=>h.id===EX.viewingHistoryId)||null;
+  }
+  return EX.session&&EX.session.result?EX.session:null;
+}
+
+function viewExamHistory(id){
+  const h=(EX.history||[]).find(x=>x.id===Number(id));
+  if(!h)return;
+  stopExamTimer();
+  EX.viewingHistoryId=h.id;
+  EX.phase="result";
+  EX.reviewFilter=h.result.wrong>0?"wrong":h.result.blank>0?"blank":"all";
+  EX.reviewIdx=0;
+  renderExam();
+  if(typeof window!=="undefined"&&window.scrollTo)window.scrollTo(0,0);
+}
+
+function deleteExamHistory(id){
+  EX.history=(EX.history||[]).filter(h=>h.id!==Number(id));
+  if(EX.viewingHistoryId===Number(id)){EX.viewingHistoryId=null;EX.phase="setup";}
+  saveExamState();
+  renderExam();
+}
+
+function getReviewIndices(sess,filter){
+  const out=[];
+  if(!sess)return out;
+  sess.list.forEach((id,i)=>{
+    const v=sess.ans[id]?.v?String(sess.ans[id].v).trim():"";
+    if(filter==="wrong"){if(v&&!isOk(id,v))out.push(i);}
+    else if(filter==="blank"){if(!v)out.push(i);}
+    else if(filter==="flag"){if(sess.flags[id])out.push(i);}
+    else out.push(i);
+  });
+  return out;
+}
+
+function setExamReviewFilter(f){
+  if(!["all","wrong","blank","flag"].includes(f))return;
+  EX.reviewFilter=f;
+  EX.reviewIdx=0;
+  saveExamState();
+  renderExam();
+}
+
+function examReviewGoPos(pos){
+  const sess=getActiveResultSession();
+  if(!sess)return;
+  const indices=getReviewIndices(sess,EX.reviewFilter);
+  if(pos<0||pos>=indices.length)return;
+  EX.reviewIdx=pos;
+  renderExam();
+}
+
+function examReviewJumpSheet(absIdx){
+  const sess=getActiveResultSession();
+  if(!sess)return;
+  const indices=getReviewIndices(sess,EX.reviewFilter);
+  const pos=indices.indexOf(absIdx);
+  if(pos>=0){
+    EX.reviewIdx=pos;
+  }else{
+    EX.reviewFilter="all";
+    EX.reviewIdx=absIdx;
+  }
+  renderExam();
+  const card=document.getElementById("exReviewCard");
+  if(card&&card.scrollIntoView)card.scrollIntoView({behavior:"smooth",block:"start"});
+}
+
+function examAddSingleToWrong(code){
+  if(!QMAP[code])return;
+  const ts=nowTs();
+  S.errState[code]={on:true,t:ts};
+  rebuildDerived();
+  save();
+  markDirty(PUSH_DEBOUNCE_MS);
+  showToast(`已将 #${code} 加入错题本`);
+  renderExam();
+}
+
+function renderExamSheetHtml(sess,mode){
+  const sections=[0,1,2].map(t=>{
+    const indices=[];
+    let cnt=0;
+    sess.list.forEach((id,i)=>{
+      if(QMAP[id][1]===t){
+        indices.push(i);
+        if(mode==="result"){
+          const v=sess.ans[id]?.v?String(sess.ans[id].v).trim():"";
+          if(v&&isOk(id,v))cnt++;
+        }else if(sess.ans[id]?.v)cnt++;
+      }
+    });
+    const label=mode==="result"?`对 ${cnt} / ${indices.length}`:`已答 ${cnt} / ${indices.length}`;
+    const activeAbs=mode==="result"?(getReviewIndices(sess,EX.reviewFilter)[EX.reviewIdx]??-1):sess.idx;
+    const dots=indices.map(i=>{
+      const id=sess.list[i];
+      const v=sess.ans[id]?.v?String(sess.ans[id].v).trim():"";
+      const cls=["ex-dot"];
+      if(mode==="result"){
+        if(!v)cls.push("blank");
+        else cls.push(isOk(id,v)?"ok":"err");
+      }else if(sess.revealMode==="instant"&&sess.ans[id]?.done){
+        cls.push(isOk(id,v)?"ok":"err");
+      }else if(v){
+        cls.push("ans");
+      }
+      if(sess.flags[id])cls.push("flag");
+      if(i===activeAbs)cls.push("cur");
+      const fn=mode==="result"?`examReviewJumpSheet(${i})`:`examGo(${i})`;
+      return `<button type="button" class="${cls.join(" ")}" onclick="${fn}" aria-label="第 ${i+1} 题">${i+1}</button>`;
+    }).join("");
+    return `<div class="ex-sec-group"><div class="ex-sec-h"><span>${T[t]}</span><span>${label}</span></div><div class="ex-grid">${dots}</div></div>`;
+  }).join("");
+  const legend=mode==="result"
+    ?`<div class="ex-legend"><span><i class="ok"></i>答对</span><span><i class="err"></i>答错</span><span><i></i>未答</span><span><i class="flag"></i>标记</span></div>`
+    :sess.revealMode==="instant"
+      ?`<div class="ex-legend"><span><i class="ok"></i>已对</span><span><i class="err"></i>已错</span><span><i class="ans"></i>已选未确认</span><span><i></i>未答</span><span><i class="flag"></i>标记</span></div>`
+      :`<div class="ex-legend"><span><i class="ans"></i>已答</span><span><i></i>未答</span><span><i class="flag"></i>标记</span></div>`;
+  const toggleBtn=mode==="active"?`<button type="button" onclick="toggleExamSheet()">${examSheetOpen?"收起答题卡":"展开答题卡"}</button>`:"";
+  return `<div class="ex-sheet">
+    <div class="ex-sheet-h">
+      <span class="ex-sheet-title">答题卡（1-60 单选 / 61-80 多选 / 81-100 判断）</span>
+      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">${legend}${toggleBtn}</div>
+    </div>
+    ${mode==="active"&&!examSheetOpen?"":sections}
+  </div>`;
+}
+
+function renderExamSetup(wrap){
+  const p=EX.prefs;
+  let weakCnt=0,freshCnt=0;
+  Q.forEach(q=>{
+    const id=q[2];
+    if(!S.history[id]?.done)freshCnt++;
+    if(S.errState[id]?.on||S.hesState[id]?.on)weakCnt++;
+  });
+  const resumeHtml=EX.session&&!EX.session.result?`
+    <div class="ex-resume">
+      <div class="ex-resume-info">
+        <strong>有一场未交卷的模拟考试</strong><br>
+        已答 ${countExamAnswered(EX.session)} / ${EX.session.list.length} 题 · ${EXAM_MODE_LABEL[EX.session.revealMode]} · 用时 ${fmtDur(EX.session.elapsedSec)}
+      </div>
+      <div class="ex-resume-acts">
+        <button type="button" class="ex-primary" style="padding:7px 14px;font-size:13px" onclick="resumeExam()">继续答题</button>
+        <button type="button" onclick="requestSubmitExam()">直接交卷</button>
+      </div>
+    </div>`:"";
+
+  const histRows=(EX.history||[]).map(h=>{
+    const pass=h.result.totalScore>=60;
+    const bt=h.result.byType;
+    return `<tr>
+      <td>${fmtDateTime(h.endedAt)}</td>
+      <td><span class="ex-hist-score ${pass?"ok":"err"}">${h.result.totalScore} / ${h.result.maxScore}</span></td>
+      <td>${bt[0].correct}/${bt[1].correct}/${bt[2].correct}</td>
+      <td>${h.revealMode==="instant"?"显答":"闭卷"}</td>
+      <td>${fmtDur(h.elapsedSec)}</td>
+      <td><button type="button" style="padding:4px 8px;font-size:12px" onclick="viewExamHistory(${h.id})">复盘</button> <button type="button" style="padding:4px 8px;font-size:12px" onclick="deleteExamHistory(${h.id})">删除</button></td>
+    </tr>`;
+  }).join("");
+
+  const histHtml=(EX.history&&EX.history.length)?`
+    <div class="ex-card">
+      <div class="ex-card-h" style="margin-bottom:8px">
+        <div>
+          <h2 style="font-size:16px">最近模拟记录</h2>
+          <div class="ex-sub">仅保存在本机浏览器，最多保留最近 ${EXAM_HIST_MAX} 场（三项得分顺序：单选 / 多选 / 判断）。</div>
+        </div>
+      </div>
+      <div class="ex-hist-wrap">
+        <table class="ex-hist-table">
+          <thead><tr><th>交卷时间</th><th>得分</th><th>单/多/判</th><th>模式</th><th>用时</th><th>操作</th></tr></thead>
+          <tbody>${histRows}</tbody>
+        </table>
+      </div>
+      <div class="ex-hist-cards">${(EX.history||[]).map(h=>{const pass=h.result.totalScore>=60;const bt=h.result.byType;return `<div class="ex-hitem"><div class="ex-hitem-top"><span class="ex-hist-score ${pass?"ok":"err"}">${h.result.totalScore} / ${h.result.maxScore} 分</span><span style="font-size:12px;color:var(--ex-ink-3)">${fmtDateTime(h.endedAt)}</span></div><div class="ex-hitem-meta">单/多/判 ${bt[0].correct}/${bt[1].correct}/${bt[2].correct} · ${h.revealMode==="instant"?"选后显答":"闭卷模拟"} · 用时 ${fmtDur(h.elapsedSec)}</div><div class="ex-hitem-acts"><button type="button" onclick="viewExamHistory(${h.id})">复盘</button><button type="button" onclick="deleteExamHistory(${h.id})">删除</button></div></div>`;}).join("")}</div>
+    </div>`:"";
+
+  wrap.innerHTML=`
+    <div class="ex-card">
+      <div class="ex-card-h">
+        <div>
+          <h2>全真模拟考试</h2>
+          <div class="ex-sub">固定抽取 60 单选 + 20 多选 + 20 判断，每题 1 分，满分 100 分，多选全对得分，交卷时统一判分。</div>
+        </div>
+        <span class="ex-spec">100 题 / 100 分</span>
+      </div>
+      ${resumeHtml}
+      <div class="ex-field">
+        <div class="ex-label">答题反馈模式 <span>开考后锁定本场模式，交卷统一判分</span></div>
+        <div class="ex-choices" role="radiogroup" aria-label="答题反馈模式">
+          <button type="button" class="ex-choice${p.revealMode==="blind"?" on":""}" aria-pressed="${p.revealMode==="blind"}" onclick="setExamPref('revealMode','blind')">
+            <span class="ex-choice-t">不显示答案（闭卷模拟）</span>
+            <span class="ex-choice-d">选后仅记选项，可随时改选，交卷统一揭晓答案。</span>
+          </button>
+          <button type="button" class="ex-choice${p.revealMode==="instant"?" on":""}" aria-pressed="${p.revealMode==="instant"}" onclick="setExamPref('revealMode','instant')">
+            <span class="ex-choice-t">选择选项后显示答案</span>
+            <span class="ex-choice-d">单选判断点选显正误，多选确认显正误，交卷统一出分。</span>
+          </button>
+        </div>
+      </div>
+      <div class="ex-field">
+        <div class="ex-label">抽题策略 <span>当前未做 ${freshCnt} 题，错题与犹豫题 ${weakCnt} 题</span></div>
+        <div class="ex-choices cols-3" role="radiogroup" aria-label="抽题策略">
+          <button type="button" class="ex-choice${p.strategy==="random"?" on":""}" aria-pressed="${p.strategy==="random"}" onclick="setExamPref('strategy','random')">
+            <span class="ex-choice-t">全库随机</span>
+            <span class="ex-choice-d">从全部 ${Q.length} 题等概率抽选</span>
+          </button>
+          <button type="button" class="ex-choice${p.strategy==="fresh"?" on":""}" aria-pressed="${p.strategy==="fresh"}" onclick="setExamPref('strategy','fresh')">
+            <span class="ex-choice-t">未做优先</span>
+            <span class="ex-choice-d">先抽未做题，不足再补齐</span>
+          </button>
+          <button type="button" class="ex-choice${p.strategy==="wrong"?" on":""}" aria-pressed="${p.strategy==="wrong"}" onclick="setExamPref('strategy','wrong')">
+            <span class="ex-choice-t">错题加权</span>
+            <span class="ex-choice-d">各题型最多一半优先抽错题</span>
+          </button>
+        </div>
+      </div>
+      <div class="ex-field">
+        <div class="ex-label">计时方式 <span>切换页面或切出模拟页自动暂停</span></div>
+        <div class="ex-choices cols-3" role="radiogroup" aria-label="计时方式">
+          <button type="button" class="ex-choice${p.timeLimitMin===0?" on":""}" aria-pressed="${p.timeLimitMin===0}" onclick="setExamPref('timeLimitMin',0)">
+            <span class="ex-choice-t">不限时（正计时）</span>
+            <span class="ex-choice-d">记录实际答题用时</span>
+          </button>
+          <button type="button" class="ex-choice${p.timeLimitMin===60?" on":""}" aria-pressed="${p.timeLimitMin===60}" onclick="setExamPref('timeLimitMin',60)">
+            <span class="ex-choice-t">60 分钟倒计时</span>
+            <span class="ex-choice-d">到时自动交卷判分</span>
+          </button>
+          <button type="button" class="ex-choice${p.timeLimitMin===90?" on":""}" aria-pressed="${p.timeLimitMin===90}" onclick="setExamPref('timeLimitMin',90)">
+            <span class="ex-choice-t">90 分钟倒计时</span>
+            <span class="ex-choice-d">贴近常规考试节奏</span>
+          </button>
+        </div>
+      </div>
+      <div class="ex-field">
+        <label class="ex-check">
+          <input type="checkbox" ${p.syncOnSubmit?"checked":""} onchange="setExamPref('syncOnSubmit',this.checked)">
+          <span>交卷时同步成绩：将本卷已作答题写入总进度，答错题自动加入错题本（答题过程中不写入、不触发云同步）。</span>
+        </label>
+      </div>
+      <div class="ex-start-bar">
+        <span class="ex-start-hint">${EXAM_MODE_LABEL[p.revealMode]} · ${EXAM_STRATEGY_LABEL[p.strategy]} · ${p.timeLimitMin?p.timeLimitMin+" 分钟":"不限时"}</span>
+        <button type="button" class="ex-primary" onclick="requestStartExam()">开始抽卷考试</button>
+      </div>
+    </div>
+    ${histHtml}`;
+}
+
+function renderExamActive(wrap){
+  const sess=EX.session;
+  if(!sess||sess.result){EX.phase="setup";renderExamSetup(wrap);return;}
+  const ci=sess.idx,total=sess.list.length,id=sess.list[ci],q=QMAP[id];
+  const r=sess.ans[id]||{v:"",done:false};
+  const opts=q[4]||["对","错"];
+  const answered=countExamAnswered(sess);
+  const escId=esc(id);
+  const isInstant=sess.revealMode==="instant";
+  const isLocked=isInstant&&!!r.done;
+  const cSet=new Set(q[1]===1?q[5].split(""):[q[5]]);
+  const uSet=new Set(q[1]===1?(r.v?r.v.split(""):[]):(r.v?[r.v]:[]));
+
+  const optsHtml=opts.map((txt,j)=>{
+    const val=q[1]===2?txt:K[j],cls=["opt"];
+    if(isLocked){
+      cls.push("lock");
+      if(uSet.has(val)&&cSet.has(val))cls.push("ok");
+      else if(uSet.has(val))cls.push("err");
+      else if(cSet.has(val))cls.push("miss");
+    }else if(uSet.has(val)){
+      cls.push("sel");
+    }
+    return `<div class="${cls.join(" ")}" role="button" tabindex="0" onclick="examPick('${escId}','${val}')" onkeydown="if(event.key===' '||event.key==='Enter'){event.preventDefault();event.stopPropagation();examPick('${escId}','${val}');}"><span class="k">${K[j]}</span><span>${esc(txt)}</span></div>`;
+  }).join("");
+
+  let actionExtra="";
+  if(isInstant&&q[1]===1&&!r.done){
+    actionExtra=`<div style="margin-top:12px"><button type="button" class="on" ${r.v?"":"disabled"} onclick="examConfirmMulti('${escId}')">确认本题（Enter）</button></div>`;
+  }
+  let fbHtml="";
+  if(isLocked){
+    const okNow=isOk(id,r.v);
+    fbHtml=`<div class="fb ${okNow?"ok":"err"}">${okNow?"本题答对":"本题答错"} ｜ 我的作答：<b>${esc(r.v)}</b> ｜ 正确答案：<b>${esc(q[5])}</b></div>`;
+  }else if(!isInstant&&q[1]===1){
+    actionExtra=`<div class="ex-opts-hint" style="margin:10px 0 0">多选题：可勾选多个选项，切换题目会自动保存，交卷后统一判分。</div>`;
+  }else if(!isInstant){
+    actionExtra=`<div class="ex-opts-hint" style="margin:10px 0 0">闭卷模式：再次点击已选中项可取消选择，交卷后统一显示答案与得分。</div>`;
+  }
+
+  const isFlag=!!sess.flags[id];
+  const timerTxt=sess.timeLimitMin>0?"剩余 "+fmtDur(Math.max(0,sess.timeLimitMin*60-sess.elapsedSec)):"用时 "+fmtDur(sess.elapsedSec);
+  const timerRemain=sess.timeLimitMin>0?sess.timeLimitMin*60-sess.elapsedSec:9999;
+  const timerCls="ex-timer"+(timerRemain<=60?" danger":timerRemain<=300?" warn":"");
+  const pauseBar=examPaused?`<div class="ex-pause-note"><span>考试计时已暂停，继续选择选项或点击“继续”会自动恢复计时。</span><button type="button" onclick="toggleExamPause()">继续计时</button></div>`:"";
+  const ratio=total>0?(answered/total):0;
+
+  wrap.innerHTML=`
+    <div class="ex-toolbar">
+      <div class="ex-tmeta">
+        <span class="ex-badge${isInstant?" instant":""}">${isInstant?"选后显答":"闭卷模拟"}</span>
+        ${examPaused?'<span class="ex-badge paused">已暂停</span>':""}
+        <span>已答 <b>${answered}</b> / ${total}</span>
+        <span class="${timerCls}" id="exTimer">${timerTxt}</span>
+      </div>
+      <div class="ex-tacts">
+        <button type="button" onclick="examNextBlank()">下一未答</button>
+        <button type="button" onclick="toggleExamPause()">${examPaused?"继续":"暂停"}</button>
+        <button type="button" onclick="backToExamSetup()">暂存返回</button>
+        <button type="button" class="on" onclick="requestSubmitExam()">交卷判分</button>
+      </div>
+    </div>
+    <div class="ex-progress" aria-label="作答进度"><div class="ex-progress-fill" style="transform:scaleX(${ratio.toFixed(4)})"></div></div>
+    ${pauseBar}
+    <div class="ex-card" id="exActiveCard">
+      <div class="meta">
+        <span class="tag">${T[q[1]]}</span>
+        ${isFlag?'<span class="tag tag-h">已标记</span>':""}
+        <span>${SEC[q[0]]}</span>
+        <span>#${escId}</span>
+        <button type="button" class="hbtn${isFlag?" on":""}" title="快捷键：F" onclick="examToggleFlag('${escId}')">${isFlag?"取消标记":"标记待查"}</button>
+      </div>
+      <div class="stem">${ci+1} / ${total}. ${esc(q[3])}</div>
+      <div class="opts">${optsHtml}</div>
+      ${actionExtra}${fbHtml}
+      <div class="nav">
+        <button type="button" ${ci<=0?"disabled":""} onclick="examGo(${ci-1})">上一题</button>
+        ${ci>=total-1
+          ?'<button type="button" class="on" onclick="requestSubmitExam()">交卷判分</button>'
+          :`<button type="button" class="on" onclick="examGo(${ci+1})">下一题</button>`}
+      </div>
+    </div>
+    ${renderExamSheetHtml(sess,"active")}`;
+}
+
+function renderExamResult(wrap){
+  const sess=getActiveResultSession();
+  if(!sess||!sess.result){EX.viewingHistoryId=null;EX.phase="setup";renderExamSetup(wrap);return;}
+  const res=sess.result;
+  const pass=res.totalScore>=60;
+  const isHist=!!EX.viewingHistoryId;
+  const typeRows=[0,1,2].map(t=>{
+    const x=res.byType[t];
+    const pct=x.total?Math.round((x.correct/x.total)*100):0;
+    const fcls=pct>=80?"ok":pct>=60?"warn":"err";
+    return `<div class="ex-brow">
+      <div class="ex-brow-h"><span>${T[t]}（共 ${x.total} 题）</span><strong>${x.correct} / ${x.total}（${pct}%）</strong></div>
+      <div class="ex-bar"><div class="ex-bar-fill ${fcls}" style="width:${pct}%"></div></div>
+    </div>`;
+  }).join("");
+  const secRows=[0,1,2].map(s=>{
+    const x=res.bySec[s];
+    const pct=x.total?Math.round((x.correct/x.total)*100):0;
+    const fcls=pct>=80?"ok":pct>=60?"warn":"err";
+    return `<div class="ex-brow">
+      <div class="ex-brow-h"><span>${SEC[s]}</span><strong>${x.correct} / ${x.total}（${pct}%）</strong></div>
+      <div class="ex-bar"><div class="ex-bar-fill ${fcls}" style="width:${pct}%"></div></div>
+    </div>`;
+  }).join("");
+
+  const me=res.multiErr||{extraOnly:0,missOnly:0,mixed:0};
+  const je=res.judgeErr||{pickedTrue:0,pickedFalse:0};
+  const multiSum=me.extraOnly+me.missOnly+me.mixed;
+  const judgeSum=je.pickedTrue+je.pickedFalse;
+  const diagParts=[];
+  if(multiSum>0)diagParts.push(`多选错因：${me.extraOnly} 题多选，${me.missOnly} 题漏选，${me.mixed} 题错漏混合`);
+  if(judgeSum>0)diagParts.push(`判断错因：${je.pickedTrue} 题误判为对，${je.pickedFalse} 题误判为错`);
+  if(res.blank>0)diagParts.push(`未作答 ${res.blank} 题已按 0 分计入`);
+  const diagHtml=diagParts.length?`<div class="ex-diag-line">${diagParts.join("；")}。</div>`:"";
+
+  const syncBtn=sess.syncedToBook
+    ?`<span class="ex-badge" style="background:var(--ex-ok-bg);color:var(--ex-ok)">已同步错题本（${sess.syncedWrongCount} 题）</span>`
+    :`<button type="button" onclick="manualSyncExamResult()">同步本卷错题到错题本</button>`;
+
+  const flagCnt=Object.keys(sess.flags||{}).length;
+  const filterBar=[
+    {k:"all",label:`全部 (${sess.list.length})`},
+    {k:"wrong",label:`错题 (${res.wrong})`},
+    {k:"blank",label:`未答 (${res.blank})`},
+    {k:"flag",label:`标记 (${flagCnt})`}
+  ].map(f=>`<button type="button" class="ex-fchip${EX.reviewFilter===f.k?" on":""}" onclick="setExamReviewFilter('${f.k}')">${f.label}</button>`).join("");
+
+  const indices=getReviewIndices(sess,EX.reviewFilter);
+  if(EX.reviewIdx>=indices.length)EX.reviewIdx=0;
+  let reviewCardInner="";
+  if(!indices.length){
+    reviewCardInner=`<div class="ex-empty">当前筛选下没有题目，可切换上方筛选查看其他题目。</div>`;
+  }else{
+    const absIdx=indices[EX.reviewIdx];
+    const id=sess.list[absIdx],q=QMAP[id],r=sess.ans[id]||{v:""},opts=q[4]||["对","错"];
+    const v=r.v?String(r.v).trim():"";
+    const okNow=!!v&&isOk(id,v);
+    const cSet=new Set(q[1]===1?q[5].split(""):[q[5]]);
+    const uSet=new Set(q[1]===1?(v?v.split(""):[]):(v?[v]:[]));
+    const optsHtml=opts.map((txt,j)=>{
+      const ov=q[1]===2?txt:K[j],cls=["opt","lock"];
+      if(uSet.has(ov)&&cSet.has(ov))cls.push("ok");
+      else if(uSet.has(ov))cls.push("err");
+      else if(cSet.has(ov))cls.push("miss");
+      return `<div class="${cls.join(" ")}"><span class="k">${K[j]}</span><span>${esc(txt)}</span></div>`;
+    }).join("");
+    const statusTag=!v?'<span class="tag ex-blank-tag">未作答</span>':okNow?'<span class="tag ex-ok-tag">答对</span>':'<span class="tag ex-err-tag">答错</span>';
+    const inBook=!!(S.errState[id]?.on||S.hesState[id]?.on);
+    const bookBtn=inBook
+      ?`<button type="button" class="hbtn" onclick="jumpToCode('${esc(id)}')">在错题本查看</button>`
+      :`<button type="button" class="hbtn" onclick="examAddSingleToWrong('${esc(id)}')">加入错题本</button>`;
+    reviewCardInner=`
+      <div class="meta">
+        <span class="tag">${T[q[1]]}</span>
+        ${statusTag}
+        ${sess.flags[id]?'<span class="tag tag-h">已标记</span>':""}
+        <span>${SEC[q[0]]}</span>
+        <span>#${esc(id)}</span>
+        ${bookBtn}
+      </div>
+      <div class="stem">第 ${absIdx+1} 题：${esc(q[3])}</div>
+      <div class="opts">${optsHtml}</div>
+      <div class="fb ${okNow?"ok":"err"}">${!v?"本题未作答":okNow?"回答正确":"回答错误"} ｜ 我的作答：<b>${v?esc(v):"未答"}</b> ｜ 正确答案：<b>${esc(q[5])}</b></div>
+      <div class="nav">
+        <button type="button" ${EX.reviewIdx<=0?"disabled":""} onclick="examReviewGoPos(${EX.reviewIdx-1})">上一题</button>
+        <span style="font-size:12.5px;color:var(--ex-ink-3);font-variant-numeric:tabular-nums">${EX.reviewIdx+1} / ${indices.length}</span>
+        <button type="button" class="on" ${EX.reviewIdx>=indices.length-1?"disabled":""} onclick="examReviewGoPos(${EX.reviewIdx+1})">下一题</button>
+      </div>`;
+  }
+
+  wrap.innerHTML=`
+    <div class="ex-card">
+      <div class="ex-score-hero">
+        <div>
+          <div class="ex-score-big">
+            <span class="ex-score-num ${pass?"pass":"fail"}">${res.totalScore}</span>
+            <span class="ex-score-den">/ ${res.maxScore} 分</span>
+            <span class="ex-grade ${pass?"pass":"fail"}">${res.grade}</span>
+          </div>
+          <div class="ex-score-meta">
+            ${isHist?"历史成绩复盘 · ":""}${EXAM_MODE_LABEL[sess.revealMode]} · ${EXAM_STRATEGY_LABEL[sess.strategy]} · 用时 ${fmtDur(sess.elapsedSec)}${sess.autoSubmitted?"（到时自动交卷）":""}
+          </div>
+        </div>
+        <span class="ex-spec">${fmtDateTime(sess.endedAt)}</span>
+      </div>
+      <div class="ex-kpis">
+        <div class="ex-kpi"><div class="ex-kpi-v">${res.answered}</div><div class="ex-kpi-l">已作答</div></div>
+        <div class="ex-kpi"><div class="ex-kpi-v ok">${res.correct}</div><div class="ex-kpi-l">答对题数</div></div>
+        <div class="ex-kpi"><div class="ex-kpi-v err">${res.wrong}</div><div class="ex-kpi-l">答错题数</div></div>
+        <div class="ex-kpi"><div class="ex-kpi-v skip">${res.blank}</div><div class="ex-kpi-l">未作答</div></div>
+      </div>
+      <div class="ex-breakdowns">
+        <div><div class="ex-bd-t">分题型得分</div>${typeRows}</div>
+        <div><div class="ex-bd-t">分章节正确率</div>${secRows}</div>
+      </div>
+      ${diagHtml}
+      <div class="ex-result-acts">
+        <button type="button" class="ex-primary" style="padding:8px 16px;font-size:13px" onclick="requestStartExam()">再来一卷</button>
+        <button type="button" onclick="backToExamSetup()">返回组卷页</button>
+        ${syncBtn}
+      </div>
+    </div>
+    <div class="ex-card" id="exReviewCard">
+      <div class="ex-card-h" style="margin-bottom:10px">
+        <div>
+          <h2 style="font-size:16px">逐题对照复盘</h2>
+          <div class="ex-sub">绿色为正确，红色为错选，绿虚线为漏选。</div>
+        </div>
+      </div>
+      <div class="ex-filter-bar">${filterBar}</div>
+      ${reviewCardInner}
+    </div>
+    ${renderExamSheetHtml(sess,"result")}`;
+}
+
+function renderExam(){
+  const wrap=document.getElementById("examWrap");
+  if(!wrap)return;
+  if(EX.phase==="active")renderExamActive(wrap);
+  else if(EX.phase==="result")renderExamResult(wrap);
+  else renderExamSetup(wrap);
+  syncExamTimer();
+}
+
 function render(){
   const card=document.getElementById("card");
   const gridWrap=document.getElementById("gridWrap");
   const notesWrap=document.getElementById("notesWrap");
+  const examWrap=document.getElementById("examWrap");
   document.getElementById("tabTest").className="tab"+(S.tab==="test"?" on":"");
   document.getElementById("tabWrong").className="tab"+(S.tab==="wrong"?" on":"");
   document.getElementById("tabWrong").textContent=`错题 (${S.wrongIds.length})`;
+  const te=document.getElementById("tabExam");
+  if(te)te.className="tab"+(S.tab==="exam"?" on":"");
   const tn=document.getElementById("tabNotes");
   if(tn)tn.className="tab"+(S.tab==="notes"?" on":"");
   if(document.body&&document.body.classList)document.body.classList.toggle("mode-notes",S.tab==="notes");
+  if(S.tab==="exam"){
+    if(card)card.style.display="none";
+    if(gridWrap)gridWrap.style.display="none";
+    if(notesWrap)notesWrap.classList.remove("show");
+    if(examWrap)examWrap.classList.add("show");
+    document.getElementById("stat").textContent="60 单选 · 20 多选 · 20 判断";
+    document.getElementById("acts").innerHTML="";
+    if(!examMountedTab||EX.phase==="setup"){
+      renderExam();
+      examMountedTab=true;
+    }else{
+      syncExamTimer();
+    }
+    updateSyncUI();
+    return;
+  }
+  if(examWrap)examWrap.classList.remove("show");
+  examMountedTab=false;
+  stopExamTimer();
   if(S.tab==="notes"){
     if(card)card.style.display="none";
     if(gridWrap)gridWrap.style.display="none";
@@ -1823,12 +3113,37 @@ function render(){
 }
 
 document.addEventListener("keydown",e=>{
+  const emodal=document.getElementById("examModal");
+  if(emodal&&emodal.className.includes("show")){
+    if(e.key==="Escape")closeExamModal();
+    return;
+  }
   const modal=document.getElementById("syncModal");
   if(modal&&modal.className.includes("show")){
     if(e.key==="Escape")closeSyncModal();
     return;
   }
   if(S.tab==="notes")return;
+  const etag=(e.target&&e.target.tagName)||"";
+  if(etag==="INPUT"||etag==="TEXTAREA")return;
+  if(S.tab==="exam"){
+    if(e.ctrlKey||e.metaKey||e.altKey)return;
+    if(EX.phase==="active"&&EX.session&&!EX.session.result){
+      const es=EX.session,ei=es.idx,eid=es.list[ei],eq=QMAP[eid],er=es.ans[eid]||{v:"",done:false},eopts=eq[4]||["对","错"];
+      if(e.key==="ArrowLeft")examGo(ei-1);
+      else if(e.key==="ArrowRight")examGo(ei+1);
+      else if(e.key==="Enter"){if(es.revealMode==="instant"&&eq[1]===1&&!er.done&&er.v)examConfirmMulti(eid);else examGo(ei+1);}
+      else if(e.key.toUpperCase()==="F"){examToggleFlag(eid);}
+      else{
+        const em={"1":0,"2":1,"3":2,"4":3,"A":0,"B":1,"C":2,"D":3}[e.key.toUpperCase()];
+        if(em!=null&&eopts[em]!=null)examPick(eid,eq[1]===2?eopts[em]:K[em]);
+      }
+    }else if(EX.phase==="result"){
+      if(e.key==="ArrowLeft")examReviewGoPos(EX.reviewIdx-1);
+      else if(e.key==="ArrowRight")examReviewGoPos(EX.reviewIdx+1);
+    }
+    return;
+  }
   const tag=(e.target&&e.target.tagName)||"";
   if(tag==="INPUT"||tag==="TEXTAREA")return;
   const list=curList();if(!list.length)return;
@@ -1865,12 +3180,15 @@ if(cardEl&&cardEl.addEventListener){
 
 if(typeof document!=="undefined"&&document.addEventListener){
   document.addEventListener("visibilitychange",()=>{
-    if(document.visibilityState==="hidden")flushOnLeave();
-    else if(isSyncConfigured()&&Date.now()-lastPullAt>3000)syncCycle({pushIfDirty:true});
+    if(document.visibilityState==="hidden"){flushExamElapsed();stopExamTimer();saveExamState();flushOnLeave();}
+    else{
+      if(S.tab==="exam"&&EX.phase==="active")syncExamTimer();
+      if(isSyncConfigured()&&Date.now()-lastPullAt>3000)syncCycle({pushIfDirty:true});
+    }
   });
 }
 if(typeof window!=="undefined"&&window.addEventListener){
-  window.addEventListener("pagehide",flushOnLeave);
+  window.addEventListener("pagehide",()=>{flushExamElapsed();stopExamTimer();saveExamState();flushOnLeave();});
   window.addEventListener("focus",()=>{
     if(isSyncConfigured()&&Date.now()-lastPullAt>3000)syncCycle({pushIfDirty:true});
   });
@@ -1889,6 +3207,7 @@ if(typeof setInterval==="function"){
   },PULL_INTERVAL_MS);
 }
 
+loadExamState();
 loadSyncCfg();
 loadSyncMeta();
 const justPaired=checkHashPairing();
